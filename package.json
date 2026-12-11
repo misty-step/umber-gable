@@ -1,0 +1,29 @@
+{
+  "name": "@misty-step/umber-gable",
+  "version": "0.1.0",
+  "description": "Misty Step’s Umber Gable design system: CSS, type, halftone, and tactile motion.",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "src",
+    "showcase",
+    "DESIGN.md",
+    "scripts/serve.mjs"
+  ],
+  "exports": {
+    "./umber-gable.css": "./src/umber-gable.css",
+    "./primitives.css": "./src/primitives.css",
+    "./tokens.json": "./src/tokens.json",
+    "./field.mjs": "./src/field.mjs",
+    "./springs.mjs": "./src/springs.mjs",
+    "./theme.mjs": "./src/theme.mjs",
+    "./theme-init.js": "./src/theme-init.js",
+    "./mark.svg": "./src/mark.svg",
+    "./mark-dark.svg": "./src/mark-dark.svg",
+    "./fonts/*": "./src/fonts/*"
+  },
+  "scripts": {
+    "test": "node --test",
+    "preview": "node scripts/serve.mjs"
+  }
+}

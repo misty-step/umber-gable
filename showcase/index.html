@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" class="ug">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script src="../src/theme-init.js"></script>
+  <title>Umber Gable — Misty Step Design System</title>
+  <meta name="description" content="A living specimen of Misty Step’s Umber Gable design system.">
+  <link rel="icon" href="../src/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../src/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../src/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../src/umber-gable.css">
+  <link rel="stylesheet" href="../src/primitives.css">
+  <link rel="stylesheet" href="showcase.css">
+  <script type="module" src="showcase.mjs"></script>
+</head>
+<body>
+  <a class="ug-pill skip" href="#main">Skip to content</a>
+  <div class="ug-field" aria-hidden="true"><canvas width="480" height="300"></canvas></div>
+  <svg class="ug-sr" aria-hidden="true" focusable="false">
+    <symbol id="arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="close" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="system" viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor"/></symbol>
+    <symbol id="light" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.4 1.4m7.2 7.2L13 13M3 13l1.4-1.4m7.2-7.2L13 3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="dark" viewBox="0 0 16 16"><path d="M13.8 9.2A5.2 5.2 0 0 1 6.8 2.2a5.9 5.9 0 1 0 7 7Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="ug-chrome">
+    <a class="ug-pill ug-pill-secondary brand" href="./" aria-label="Misty Step — Umber Gable showcase">
+      <img class="ug-mark-image mark-light" src="../src/mark.svg" width="22" height="22" alt="">
+      <img class="ug-mark-image mark-dark" src="../src/mark-dark.svg" width="22" height="22" alt="">
+      <span>Misty Step</span>
+    </a>
+    <div class="ug-segment" role="tablist" aria-label="Specimen door">
+      <button id="studio-tab" type="button" role="tab" aria-selected="true" aria-controls="studio">Studio</button>
+      <button id="advisory-tab" type="button" role="tab" aria-selected="false" aria-controls="advisory" tabindex="-1">Advisory</button>
+      <div class="ug-segment-ink" aria-hidden="true"><span>Studio</span><span>Advisory</span></div>
+    </div>
+    <div class="chrome-actions">
+      <button class="ug-pill ug-pill-secondary ug-icon" id="theme-button" type="button" popovertarget="themes" aria-label="Appearance: System" title="Appearance">
+        <svg aria-hidden="true"><use href="#system"/></svg>
+      </button>
+      <button class="ug-pill inspect" type="button" data-inspect="system">Inspect <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </header>
+
+  <div class="ug-popover" id="themes" popover>
+    <fieldset class="ug-options">
+      <legend class="ug-meta">Appearance</legend>
+      <label class="ug-option"><input type="radio" name="theme" value="system" checked autofocus>System</label>
+      <label class="ug-option"><input type="radio" name="theme" value="light">Light</label>
+      <label class="ug-option"><input type="radio" name="theme" value="dark">Dark</label>
+    </fieldset>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="studio" role="tabpanel" aria-labelledby="studio-tab">
+      <div class="hero" data-calm>
+        <p class="ug-meta eyebrow"><span class="index">01</span> Umber Gable <span aria-hidden="true">/</span> Design system</p>
+        <h1 class="ug-display">A living aesthetic for <em>the things we build.</em></h1>
+        <p class="lede">Archival paper, deep slate, and type with a point of view. A specimen from the Misty Step studio.</p>
+      </div>
+      <div class="studio-grid">
+        <section class="ug-card specimen" aria-labelledby="studio-index">
+          <h2 class="ug-meta card-label" id="studio-index">Specimen index <span>01—03</span></h2>
+          <ul>
+            <li class="ug-card-divide"><button type="button" data-inspect="palette"><b>Palette</b><span>Paper, slate &amp; vermilion</span><svg aria-hidden="true"><use href="#arrow"/></svg></button></li>
+            <li class="ug-card-divide"><button type="button" data-inspect="type"><b>Type</b><span>Instrument Serif / IBM Plex</span><svg aria-hidden="true"><use href="#arrow"/></svg></button></li>
+            <li class="ug-card-divide"><button type="button" data-inspect="motion"><b>Motion</b><span>8 × 8 Bayer / 240 Hz springs</span><svg aria-hidden="true"><use href="#arrow"/></svg></button></li>
+          </ul>
+        </section>
+        <button class="ug-card ug-lift door" id="enter-advisory" type="button">
+          <span class="ug-meta">02 / The other door</span>
+          <strong>Same system, <em>another register.</em></strong>
+          <span class="door-link">Enter Advisory <span><svg aria-hidden="true"><use href="#arrow"/></svg></span></span>
+        </button>
+      </div>
+      <p class="ug-meta field-note">FIELD STUDY 01 <span aria-hidden="true">·</span> <span class="field-hint">Tap open ground to send a ripple.</span></p>
+    </section>
+
+    <section class="view" id="advisory" role="tabpanel" aria-labelledby="advisory-tab" hidden>
+      <div class="hero" data-calm>
+        <p class="ug-meta eyebrow"><span class="index">02</span> Umber Gable <span aria-hidden="true">/</span> Design system</p>
+        <h1 class="ug-display">A quieter surface for <em>the hard decisions.</em></h1>
+        <p class="lede">The Advisory door sets the same editorial type, quiet hairlines, and tactile controls in a three-card study.</p>
+      </div>
+      <div class="ladder" aria-label="Specimen index">
+        <button class="ug-card ug-lift rung" type="button" data-inspect="palette"><span class="ug-meta rung-meta"><span>01</span><span>COLOR</span></span><strong class="ug-title">Palette</strong><span class="ug-meta">Paper, slate &amp; vermilion</span><svg aria-hidden="true"><use href="#plus"/></svg></button>
+        <button class="ug-card ug-lift rung" type="button" data-inspect="type"><span class="ug-meta rung-meta"><span>02</span><span>TYPE</span></span><strong class="ug-title">Typography</strong><span class="ug-meta">Instrument Serif / IBM Plex</span><svg aria-hidden="true"><use href="#plus"/></svg></button>
+        <button class="ug-card ug-lift rung" type="button" data-inspect="motion"><span class="ug-meta rung-meta"><span>03</span><span>MOTION</span></span><strong class="ug-title">Motion</strong><span class="ug-meta">8 × 8 Bayer / 240 Hz springs</span><svg aria-hidden="true"><use href="#plus"/></svg></button>
+      </div>
+      <p class="ug-meta field-note">FIELD STUDY 02 <span aria-hidden="true">·</span> <span class="field-hint">Tap open ground to send a ripple.</span></p>
+    </section>
+  </main>
+
+  <footer class="ug-meta foot">
+    <span>Misty Step <span aria-hidden="true">/</span> Umber Gable</span>
+    <button class="ug-pill ug-pill-secondary" type="button" data-inspect="system">Specimen · v0.1.0</button>
+  </footer>
+
+  <dialog class="ug-dialog" id="specimen-dialog" aria-labelledby="drawer-title">
+    <div class="ug-dialog-head">
+      <h2 class="ug-title" id="drawer-title">Inspect the specimen</h2>
+      <button type="button" class="ug-pill ug-pill-secondary ug-icon" aria-label="Close specimen" autofocus>
+        <svg aria-hidden="true"><use href="#close"/></svg>
+      </button>
+    </div>
+    <div class="ug-dialog-body">
+      <section data-detail="system">
+        <p class="ug-meta">00 / UMBER GABLE · v0.1.0</p>
+        <p>An editorial system from Misty Step. Both doors follow the same appearance setting. In System mode, the palette follows your device as it changes.</p>
+        <dl class="ug-card figures"><div><dt>Card radius</dt><dd>16 px</dd></div><div><dt>Hairline</dt><dd>01 px</dd></div><div><dt>Tap target</dt><dd>≥ 44 px</dd></div></dl>
+      </section>
+      <section data-detail="palette" hidden>
+        <p class="ug-meta">01 / MATERIAL &amp; INK</p>
+        <p>Paper and slate share one set of semantic roles. Use vermilion for a single point of editorial emphasis, not long passages.</p>
+        <dl class="ug-card figures"><div><dt>Canvas</dt><dd class="swatch canvas">Canvas</dd></div><div><dt>Ink</dt><dd class="swatch ink">Ink</dd></div><div><dt>Accent</dt><dd class="swatch accent">Vermilion</dd></div></dl>
+      </section>
+      <section data-detail="type" hidden>
+        <p class="ug-meta">02 / EDITORIAL TYPE</p>
+        <p class="ug-title">Instrument Serif <em>Italic</em></p>
+        <p>IBM Plex Sans carries prose and controls. IBM Plex Mono keeps figures aligned.</p>
+        <p class="ug-meta">0123456789 · 12:48:06</p>
+      </section>
+      <section data-detail="motion" hidden>
+        <p class="ug-meta">03 / TACTILE MOTION</p>
+        <p>Ordered dither gives the field its grain. Move over open ground to lens the pattern, or tap to send a ripple. Reduced motion keeps a static halftone.</p>
+        <dl class="ug-card figures"><div><dt>Bayer matrix</dt><dd>8 × 8</dd></div><div><dt>Spring step</dt><dd>240 Hz</dd></div><div><dt>UI easing</dt><dd>120–280 ms</dd></div></dl>
+      </section>
+    </div>
+  </dialog>
+</body>
+</html>

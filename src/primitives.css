@@ -1,0 +1,265 @@
+/* Pair with umber-gable.css. Apply .ug to the wrapper, or to <html>. */
+.ug {
+  background: var(--ug-canvas);
+  color: var(--ug-ink);
+  font: var(--ug-body-weight) 1rem/var(--ug-body-leading) var(--ug-sans);
+  font-variant-numeric: var(--ug-figures);
+}
+.ug *, .ug *::before, .ug *::after { box-sizing: border-box; }
+.ug a { color: inherit; }
+.ug button, .ug input { font: inherit; color: inherit; }
+.ug [hidden] { display: none !important; }
+.ug :focus-visible { outline: 2px solid var(--ug-accent); outline-offset: 3px; }
+.ug ::selection { background: var(--ug-cta-bg); color: var(--ug-cta-fg); }
+
+.ug-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ug-meta {
+  color: var(--ug-muted);
+  font: var(--ug-mono-weight) .75rem/var(--ug-mono-leading) var(--ug-mono);
+  font-variant-numeric: var(--ug-figures);
+}
+.ug-display {
+  margin: 0;
+  color: var(--ug-ink);
+  font: var(--ug-display-weight) clamp(3rem, 6.7vw, 6.25rem)/var(--ug-display-leading) var(--ug-display);
+  letter-spacing: var(--ug-display-tracking);
+  text-wrap: balance;
+}
+.ug-display em { color: var(--ug-accent); }
+.ug-title {
+  margin: 0;
+  font: 400 clamp(1.875rem, 3vw, 2.5rem)/1 var(--ug-display);
+  letter-spacing: -.012em;
+}
+
+.ug-field {
+  position: fixed;
+  inset: 0 0 auto;
+  block-size: 100lvh;
+  contain: strict;
+  pointer-events: none;
+  background-color: var(--ug-canvas);
+  background-image: radial-gradient(var(--ug-line) .75px, transparent .85px);
+  background-size: 12px 12px;
+}
+.ug-field canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  image-rendering: pixelated;
+  opacity: 0;
+}
+.ug-field canvas.ready { opacity: 1; }
+
+.ug-chrome {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-block-size: 72px;
+  gap: var(--ug-space-2);
+  padding-inline: var(--ug-gutter);
+}
+.ug-chrome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ug-surface);
+  border-block-end: var(--ug-hairline);
+  opacity: 0;
+  transition: opacity var(--ug-lift-time) var(--ug-ease-out);
+}
+.ug-chrome[data-scrolled]::before { opacity: 1; }
+.ug-chrome > :first-child { justify-self: start; }
+.ug-chrome > :last-child { justify-self: end; }
+
+.ug .ug-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: var(--ug-tap);
+  padding: 0 var(--ug-space-4);
+  border: 0;
+  border-radius: var(--ug-pill-radius);
+  background: var(--ug-cta-bg);
+  color: var(--ug-cta-fg);
+  font: 500 .875rem/1 var(--ug-sans);
+  letter-spacing: -.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--ug-press-time) var(--ug-ease-out),
+    box-shadow var(--ug-tint-time) var(--ug-ease-out);
+}
+.ug .ug-pill:active { transform: scale(.97); }
+.ug .ug-pill-secondary {
+  background: var(--ug-surface);
+  color: var(--ug-ink);
+  box-shadow: inset 0 0 0 1px var(--ug-line);
+}
+.ug .ug-icon { inline-size: var(--ug-tap); padding: 0; flex: none; }
+.ug-pill svg { inline-size: 16px; block-size: 16px; flex: none; }
+.ug-pill .ug-mark-image { inline-size: 22px; block-size: 22px; flex: none; }
+
+.ug-segment {
+  --ug-seg-width: 90px;
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: var(--ug-seg-width);
+  grid-auto-flow: column;
+  align-items: stretch;
+  padding: var(--ug-space-1);
+  border-radius: var(--ug-pill-radius);
+  background: var(--ug-surface);
+  box-shadow: inset 0 0 0 1px var(--ug-line);
+}
+.ug .ug-segment > button, .ug-segment-ink > span {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--ug-tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ug-pill-radius);
+  font: 500 .875rem/1 var(--ug-sans);
+  white-space: nowrap;
+}
+.ug .ug-segment > button {
+  position: relative;
+  color: var(--ug-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.ug .ug-segment > button:focus-visible { z-index: 1; outline-offset: -2px; }
+.ug .ug-segment > button[aria-selected='true'] {
+  background: var(--ug-cta-bg);
+  color: var(--ug-cta-fg);
+}
+/* Optional overlay for a spring-driven reveal; the plain pills also work alone. */
+.ug .ug-segment:has(.ug-segment-ink) > button[aria-selected='true'] {
+  background: transparent;
+  color: var(--ug-ink);
+}
+.ug-segment-ink {
+  position: absolute;
+  inset: var(--ug-space-1);
+  display: grid;
+  grid-auto-columns: var(--ug-seg-width);
+  grid-auto-flow: column;
+  background: var(--ug-cta-bg);
+  color: var(--ug-cta-fg);
+  border-radius: var(--ug-pill-radius);
+  pointer-events: none;
+  clip-path: inset(0 var(--ug-seg-width) 0 0 round var(--ug-pill-radius));
+}
+.ug-segment:has(> button:nth-child(2)[aria-selected='true']) .ug-segment-ink {
+  clip-path: inset(0 0 0 var(--ug-seg-width) round var(--ug-pill-radius));
+}
+
+.ug-card {
+  min-inline-size: 0;
+  background: var(--ug-surface);
+  border: var(--ug-hairline);
+  border-radius: var(--ug-card-radius);
+}
+.ug-card-divide + .ug-card-divide { border-block-start: var(--ug-hairline); }
+.ug .ug-lift {
+  transition: transform var(--ug-lift-time) var(--ug-ease-out),
+    border-color var(--ug-tint-time) var(--ug-ease-out);
+}
+@media (hover: hover) {
+  .ug .ug-lift:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--ug-ink) 26%, transparent);
+  }
+  .ug .ug-pill-secondary:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ug-ink) 36%, transparent); }
+}
+.ug .ug-lift:active { transform: translateY(-1px) scale(.985); }
+
+.ug-popover {
+  margin: 0;
+  padding: var(--ug-space-1);
+  background: var(--ug-surface);
+  color: var(--ug-ink);
+  border: var(--ug-hairline);
+  border-radius: var(--ug-card-radius);
+  box-shadow: 0 12px 44px #0002;
+}
+.ug-options { margin: 0; border: 0; padding: 0; min-inline-size: 0; }
+.ug-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ug-space-3);
+  min-block-size: var(--ug-tap);
+  padding: var(--ug-space-2) var(--ug-space-3);
+  border-radius: var(--ug-space-3);
+  text-align: start;
+  cursor: pointer;
+}
+.ug-option:has(:checked), .ug-option:hover {
+  background: color-mix(in srgb, var(--ug-ink) 8%, transparent);
+}
+.ug-option:has(:focus-visible) { outline: 2px solid var(--ug-accent); outline-offset: -2px; }
+.ug-option input { margin: 0; accent-color: var(--ug-cta-bg); }
+
+.ug-dialog {
+  --ug-drawer-offset: translateX(calc(100% + 24px));
+  position: fixed;
+  inset: 10px 10px 10px auto;
+  inline-size: min(460px, calc(100% - 20px));
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--ug-hairline);
+  border-radius: var(--ug-drawer-radius);
+  background: var(--ug-canvas);
+  color: var(--ug-ink);
+}
+.ug-dialog:open { animation: ug-drawer-in var(--ug-drawer-time) var(--ug-ease-drawer) both; }
+.ug-dialog::backdrop { background: #06070975; }
+@keyframes ug-drawer-in {
+  from { transform: var(--ug-drawer-offset); }
+  to { transform: none; }
+}
+html:has(.ug-dialog:modal) { overflow: hidden; }
+.ug-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ug-space-3);
+  padding: var(--ug-space-6) var(--ug-space-6) 0;
+}
+.ug-dialog-body { padding: var(--ug-space-3) var(--ug-space-6) var(--ug-space-6); }
+
+@media (max-width: 640px) {
+  .ug-chrome { min-block-size: 68px; }
+  .ug-segment { --ug-seg-width: 72px; }
+  .ug-dialog {
+    --ug-drawer-offset: translateY(100%);
+    inset: auto 0 0;
+    inline-size: 100%;
+    max-block-size: calc(100svh - 24px);
+    border-radius: var(--ug-drawer-radius) var(--ug-drawer-radius) 0 0;
+    border-block-end: 0;
+  }
+  .ug-dialog-body { padding-block-end: calc(var(--ug-space-6) + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ug-chrome::before, .ug .ug-pill, .ug .ug-lift { transition: none; }
+  .ug .ug-pill:active, .ug .ug-lift:hover, .ug .ug-lift:active { transform: none; }
+  .ug-dialog:open { animation: none; }
+}

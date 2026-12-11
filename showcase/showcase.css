@@ -1,3 +1,7 @@
+/* Keep the same layout width when only one door needs a classic scrollbar. */
+html { overflow-y: scroll; }
+html:has(.ug-dialog:modal) { scrollbar-gutter: stable; }
+
 body {
   margin: 0;
   min-height: 100svh;
@@ -84,6 +88,9 @@ main {
 .specimen svg, .door-link svg, .rung svg { inline-size: 16px; block-size: 16px; }
 
 .ug .door {
+  /* The live Studio card previews Advisory's slate, not the ink CTA fill. */
+  --door-bg: light-dark(#0E1115, #ECE8DE);
+  --door-fg: light-dark(#ECE8DE, #0E1115);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -94,8 +101,8 @@ main {
   min-block-size: 212px;
   padding: 18px var(--ug-space-5);
   overflow: hidden;
-  background: var(--ug-cta-bg);
-  color: var(--ug-cta-fg);
+  background: var(--door-bg);
+  color: var(--door-fg);
   text-align: start;
   cursor: pointer;
 }
@@ -117,8 +124,8 @@ main {
   inline-size: var(--ug-tap);
   block-size: var(--ug-tap);
   border-radius: var(--ug-pill-radius);
-  color: var(--ug-cta-bg);
-  background: var(--ug-cta-fg);
+  color: var(--door-bg);
+  background: var(--door-fg);
 }
 
 .ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-inline-size: 1120px; }
@@ -163,10 +170,23 @@ main {
 .figures div + div { border-block-start: var(--ug-hairline); }
 .figures dd { margin: 0; }
 .swatch { display: flex; align-items: center; gap: 6px; }
-.swatch::before { content: ''; inline-size: 16px; block-size: 16px; border: var(--ug-hairline); border-radius: 4px; background: var(--swatch); }
-.swatch.canvas { --swatch: var(--ug-canvas); }
-.swatch.ink { --swatch: var(--ug-ink); }
-.swatch.accent { --swatch: var(--ug-accent); }
+.swatch::before {
+  content: '';
+  inline-size: 16px;
+  block-size: 16px;
+  border: 1px solid var(--ug-muted);
+  border-radius: 4px;
+  background: var(--swatch);
+}
+[data-color='canvas'] { --swatch: var(--ug-canvas); }
+[data-color='surface'] { --swatch: var(--ug-surface); }
+[data-color='ink'] { --swatch: var(--ug-ink); }
+[data-color='muted'] { --swatch: var(--ug-muted); }
+[data-color='line'] { --swatch: var(--ug-line); }
+[data-color='accent'] { --swatch: var(--ug-accent); }
+[data-color='accent-secondary'] { --swatch: var(--ug-accent-secondary); }
+[data-color='cta-bg'] { --swatch: var(--ug-cta-bg); }
+[data-color='cta-fg'] { --swatch: var(--ug-cta-fg); }
 
 @media (max-width: 780px) {
   .studio-grid { grid-template-columns: minmax(0, 1fr); }

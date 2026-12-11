@@ -140,16 +140,18 @@
   background: transparent;
   cursor: pointer;
 }
-.ug .ug-segment > button:focus-visible { z-index: 1; outline-offset: -2px; }
+.ug .ug-segment > button:focus-visible { outline-offset: -2px; }
 .ug .ug-segment > button[aria-selected='true'] {
   background: var(--ug-cta-bg);
   color: var(--ug-cta-fg);
 }
-/* Optional overlay for a spring-driven reveal; the plain pills also work alone. */
-.ug .ug-segment:has(.ug-segment-ink) > button[aria-selected='true'] {
+/* The spring overlay is decorative. On keyboard focus the real buttons paint
+   both the selection and the focus ring, with no second label covering either. */
+.ug .ug-segment:has(> .ug-segment-ink):not(:has(> button:focus-visible)) > button[aria-selected='true'] {
   background: transparent;
   color: var(--ug-ink);
 }
+.ug-segment:has(> button:focus-visible) > .ug-segment-ink { visibility: hidden; }
 .ug-segment-ink {
   position: absolute;
   inset: var(--ug-space-1);

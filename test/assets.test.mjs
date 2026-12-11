@@ -144,6 +144,31 @@ test('the external theme bootstrap blocks the parser before all stylesheets', ()
   assert.ok(html.indexOf(tag) < html.indexOf('</head>'))
 })
 
+test('keyboard focus uses the real segment labels and their contrasting selected colors', () => {
+  const primitives = read('src/primitives.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const selected = ".ug .ug-segment > button[aria-selected='true']"
+  const keyboard = ':has(> button:focus-visible)'
+  const spring = `.ug .ug-segment:has(> .ug-segment-ink):not(${keyboard}) > button[aria-selected='true']`
+  const rules = Object.fromEntries([...primitives.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+    .map(([, selector, declarations]) => [selector.trim(), declarations.trim()]))
+  assert.match(rules[selected], /background: var\(--ug-cta-bg\);/)
+  assert.match(rules[selected], /color: var\(--ug-cta-fg\);/)
+  assert.match(rules[spring], /background: transparent;/)
+  assert.match(rules[`.ug-segment${keyboard} > .ug-segment-ink`], /visibility: hidden;/)
+  assert.match(rules['.ug .ug-segment > button:focus-visible'], /outline-offset: -2px;/)
+})
+
+test('the showcase lists every palette role and preloads its chrome assets', () => {
+  const html = read('showcase/index.html')
+  const roles = [...html.matchAll(/data-color="([^"]+)"/g)].map(([, role]) => role).sort()
+  assert.deepEqual(roles, Object.keys(tokens.colors.dark).sort())
+  const documentHead = html.slice(0, html.indexOf('</head>'))
+  for (const asset of ['mark.svg', 'mark-dark.svg']) {
+    assert.ok(documentHead.includes(`<link rel="preload" href="../src/${asset}" as="image" type="image/svg+xml">`))
+  }
+  assert.ok(documentHead.includes('<link rel="preload" href="../src/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>'))
+})
+
 test('package exports resolve without installs, build steps or dependencies', () => {
   const pkg = JSON.parse(read('package.json'))
   for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {

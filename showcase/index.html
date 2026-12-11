@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <link rel="preload" href="../src/mark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="../src/mark-dark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="../src/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../src/theme-init.js"></script>
   <title>Umber Gable — Misty Step Design System</title>
   <meta name="description" content="A living specimen of Misty Step’s Umber Gable design system.">
@@ -116,7 +119,17 @@
       <section data-detail="palette" hidden>
         <p class="ug-meta">01 / MATERIAL &amp; INK</p>
         <p>Paper and slate share one set of semantic roles. Use vermilion for a single point of editorial emphasis, not long passages.</p>
-        <dl class="ug-card figures"><div><dt>Canvas</dt><dd class="swatch canvas">Canvas</dd></div><div><dt>Ink</dt><dd class="swatch ink">Ink</dd></div><div><dt>Accent</dt><dd class="swatch accent">Vermilion</dd></div></dl>
+        <dl class="ug-card figures">
+          <div data-color="canvas"><dt>Canvas</dt><dd class="swatch"></dd></div>
+          <div data-color="surface"><dt>Surface</dt><dd class="swatch"></dd></div>
+          <div data-color="ink"><dt>Ink</dt><dd class="swatch"></dd></div>
+          <div data-color="muted"><dt>Muted</dt><dd class="swatch"></dd></div>
+          <div data-color="line"><dt>Hairline</dt><dd class="swatch"></dd></div>
+          <div data-color="accent"><dt>Vermilion</dt><dd class="swatch"></dd></div>
+          <div data-color="accent-secondary"><dt>Secondary accent</dt><dd class="swatch"></dd></div>
+          <div data-color="cta-bg"><dt>Pill fill</dt><dd class="swatch"></dd></div>
+          <div data-color="cta-fg"><dt>Pill label</dt><dd class="swatch"></dd></div>
+        </dl>
       </section>
       <section data-detail="type" hidden>
         <p class="ug-meta">02 / EDITORIAL TYPE</p>

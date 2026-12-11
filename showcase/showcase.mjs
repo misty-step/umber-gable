@@ -1,6 +1,7 @@
 import { mountField } from '../src/field.mjs'
 import { runSprings, snapSpring, spring, stepSpring } from '../src/springs.mjs'
 import { createTheme } from '../src/theme.mjs'
+import tokens from '../src/tokens.json' with { type: 'json' }
 
 const $ = (selector) => document.querySelector(selector)
 const $$ = (selector) => [...document.querySelectorAll(selector)]
@@ -12,10 +13,19 @@ const field = mountField(fieldBox, $('canvas'), theme.resolved, () => $('.view:n
 const themeButton = $('#theme-button')
 const themes = $('#themes')
 const radios = $$('#themes input')
+const swatches = $$('[data-color]')
 const labels = { system: 'System', light: 'Light', dark: 'Dark' }
 let resolved = theme.resolved
 function reflectTheme({ preference, resolved: next }) {
-  for (const radio of radios) radio.checked = radio.value === preference
+  for (const radio of radios) {
+    radio.checked = radio.value === preference
+    radio.autofocus = radio.checked
+  }
+  for (const row of swatches) {
+    const hex = tokens.colors[next][row.dataset.color]
+    row.hidden = !hex
+    row.querySelector('dd').textContent = hex ?? ''
+  }
   themeButton.setAttribute('aria-label', `Appearance: ${labels[preference]}`)
   themeButton.querySelector('use').setAttribute('href', `#${preference}`)
   if (next !== resolved) field.setTheme(next)
@@ -23,8 +33,17 @@ function reflectTheme({ preference, resolved: next }) {
 }
 reflectTheme(theme)
 theme.subscribe(reflectTheme)
+function chooseTheme(radio) {
+  theme.set(radio.value)
+  themes.hidePopover()
+  themeButton.focus({ preventScroll: true })
+}
 themes.addEventListener('change', (event) => {
-  if (event.target.name === 'theme') theme.set(event.target.value)
+  if (event.target.name === 'theme') chooseTheme(event.target)
+})
+// Reselecting the current radio fires click, but not change.
+themes.addEventListener('click', (event) => {
+  if (event.target.name === 'theme' && event.target.value === theme.preference) chooseTheme(event.target)
 })
 
 const tabs = $$('[role=tab]')

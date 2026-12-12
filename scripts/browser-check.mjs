@@ -5,6 +5,7 @@
 // at every accent, theme and the smallest type scale, and console/CSP errors.
 //   npm run check:browser [-- <url>]      CHROME=/path/to/chrome to override
 //   ONLY=spring,lens,inbox,contrast         run some sections (always checks errors)
+//   CDP_PORT=9222                           use an already running Chrome (e.g. headed)
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -44,8 +45,9 @@ if (!url) {
   await waitFor(() => fetch(url).then((r) => r.ok), 'the preview server')
 }
 
-const cdpPort = 9500 + Math.floor(Math.random() * 400)
-children.push(spawn(process.env.CHROME ?? 'google-chrome', [
+// CDP_PORT attaches to a running (for example headed) Chrome instead of launching one.
+const cdpPort = Number(process.env.CDP_PORT) || 9500 + Math.floor(Math.random() * 400)
+if (!process.env.CDP_PORT) children.push(spawn(process.env.CHROME ?? 'google-chrome', [
   '--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`,
   '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', '--window-size=1280,900', 'about:blank',
 ], { stdio: 'ignore' }))

@@ -96,7 +96,7 @@ body {
   border-radius: var(--mb-pill-radius);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-ink) 30%, transparent);
 }
-.kit-searchbox:focus-within { box-shadow: inset 0 0 0 2px var(--mb-accent); }
+.kit-searchbox:has(input:focus) { box-shadow: inset 0 0 0 2px var(--mb-accent); }
 /* The pill outline is the focus ring; the input inside draws none of its own. */
 .mb .kit-searchbox input:focus-visible { outline: none; }
 .kit-searchbox > svg { inline-size: 18px; block-size: 18px; flex: none; color: var(--mb-muted); }

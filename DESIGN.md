@@ -1,6 +1,7 @@
 ---
-version: "2.0"
-name: "Misty Step: Umber Gable"
+version: "2.1"
+arms: 1
+name: "Manaburn"
 description: "Warm archival paper and deep slate planes, editorial Instrument Serif + IBM Plex typography, vermilion editorial accent, ink-pill actions, and tactile interactive halftone field — with full System/Light/Dark theme support everywhere."
 colors:
   light:
@@ -44,7 +45,7 @@ theme:
   fouc: false
 ---
 
-# Umber Gable — Misty Step Design System
+# Manaburn
 
 Derived directly from the live `mistystep.io` implementation (`app/umber-gable.css`), locked as the family aesthetic for `mistystep.io`, `overmind`, and `scry` (with room for tasteful product variation).
 
@@ -55,7 +56,15 @@ Derived directly from the live `mistystep.io` implementation (`app/umber-gable.c
 3. **Editorial typography:** Self-hosted `Instrument Serif` for display and titles (at most one italic vermilion accent phrase per display headline), `IBM Plex Sans` for prose and UI controls, `IBM Plex Mono` for dates, versions, prices, hosts, and tabular figures. Zero cross-origin font requests.
 4. **Tactile craft & ergonomics:** High-contrast ink-pill primary CTAs (`#1B1A16` / `#F3EFE5` light; `#ECE8DE` / `#0E1115` dark), softly rounded surfaces (`12px–16px` cards, `9999px` pills), `1px` hairline dividers, `>= 44px` tap targets on mobile, `0px` horizontal overflow at `390px`, and `prefers-reduced-motion` honored cleanly on the interactive halftone dot field.
 
-## Standalone extraction
+## Playground
+
+The live example is the focus. Put the current controls next to the result, with a clear way to compare, share and reset. On small screens keep the change visible under the user's fingers. Show the design at working size. Use plain action labels, inline feedback and a single drawn theme control. Skip the introduction, ornamental arrows and modal inspectors.
+
+Give Spellbook the rhythm of a well-set field guide. Let the search itself carry the composition, with generous space for the question and tighter type for matched skills. Overmind reads like an operator's inbox, with aligned times and crisp rows. Type, ink, paper and touch tie the two together. The field can be playful around the edges while preserving a quiet reading area. A button should feel good to press even with motion off.
+
+## Original extraction reference
+
+These notes describe the Umber Gable source, including historical names and interactions. The Manaburn playground supersedes the specimen UI.
 
 Source: `misty-step/misty-step` master at `33441f854a337cd1cee92a46fd64c1cc7798a1f9`. The source design contract above is preserved. The standalone package exposes its roles in `src/tokens.json` and `src/umber-gable.css`.
 

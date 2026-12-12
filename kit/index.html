@@ -1,24 +1,27 @@
 <!doctype html>
-<html lang="en" class="mb">
+<html lang="en" class="mb kit-root">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script src="src/theme-init.js"></script>
   <title>Manaburn kit — Misty Step design system</title>
-  <meta name="description" content="Tune Manaburn, the Misty Step design system, on working examples and share the result.">
+  <meta name="description" content="Tune Manaburn on Misty Step Studio and carry one design through real pages and components.">
   <link rel="icon" href="src/mark.svg" type="image/svg+xml">
   <link rel="preload" href="src/mark.svg" as="image" type="image/svg+xml">
   <link rel="preload" href="src/mark-dark.svg" as="image" type="image/svg+xml">
   <link rel="preload" href="src/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="src/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="src/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="src/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="src/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="src/manaburn.css">
   <link rel="stylesheet" href="src/primitives.css">
   <link rel="stylesheet" href="kit.css">
   <script type="module" src="kit.mjs"></script>
 </head>
 <body>
-  <a class="mb-pill skip" href="#stage">Skip to example</a>
+  <a class="kit-skip" href="#stage">Skip to page</a>
   <div class="mb-field" aria-hidden="true"><canvas width="480" height="300"></canvas><span class="kit-lens"></span></div>
   <svg class="mb-sr" aria-hidden="true" focusable="false">
     <symbol id="i-system" viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor"/></symbol>
@@ -26,157 +29,372 @@
     <symbol id="i-dark" viewBox="0 0 16 16"><path d="M13.8 9.2A5.2 5.2 0 0 1 6.8 2.2a5.9 5.9 0 1 0 7 7Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
     <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.4 10.4 3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m5 6 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="m10 3.5-4.5 4.5 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-out" viewBox="0 0 16 16"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 16 16"><path d="M3.2 6.2A5 5 0 1 1 3 9.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M2.6 2.8v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 16 16"><path d="M2 4.5h7m3 0h2M2 11.5h2m3 0h7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10.5" cy="4.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="11.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-hide" viewBox="0 0 16 16"><path d="M10.5 3.5 6 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 8 8)"/></symbol>
+    <symbol id="i-pick" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v3m0 8v3M1 8h3m8 0h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.4 2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4M8 4.8v.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 16 16"><path d="m5 6.5 3-3 3 3M5 9.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-st-review" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></symbol>
     <symbol id="i-st-running" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 3a5 5 0 0 1 0 10Z" fill="currentColor"/></symbol>
     <symbol id="i-st-failed" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m5.9 5.9 4.2 4.2m0-4.2-4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
     <symbol id="i-st-passed" viewBox="0 0 16 16"><path d="m3.5 8.4 2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
-  <header class="kit-bar">
-    <a class="mb-pill mb-pill-secondary brand" href="#kit" aria-label="Manaburn kit">
-      <img class="mb-mark-image mark-light" src="src/mark.svg" width="22" height="22" alt="">
-      <img class="mb-mark-image mark-dark" src="src/mark-dark.svg" width="22" height="22" alt="">
-      <span>Manaburn</span>
-    </a>
-    <button class="mb-pill mb-pill-secondary mb-icon" id="theme" type="button" aria-label="Theme: System. Switch to Light.">
-      <svg aria-hidden="true"><use href="#i-system"/></svg>
-    </button>
-  </header>
+  <div class="kit" id="kit" data-panel="open">
+    <main class="kit-stage mb" id="stage" tabindex="-1" aria-label="Page being tuned" data-view="studio">
 
-  <main class="kit" id="kit">
-    <section class="kit-stage" id="stage" tabindex="-1" aria-label="Example">
-      <div class="kit-stage-top">
-        <div class="mb-segment" role="tablist" aria-label="Example product">
-          <button id="spellbook-tab" type="button" role="tab" aria-selected="true" aria-controls="spellbook">Spellbook</button>
-          <button id="overmind-tab" type="button" role="tab" aria-selected="false" aria-controls="overmind" tabindex="-1">Overmind</button>
-          <div class="mb-segment-ink" aria-hidden="true"><span>Spellbook</span><span>Overmind</span></div>
+      <!-- Misty Step: Studio and Advisory share one chrome and footer. -->
+      <div class="ms" data-app="studio advisory">
+        <header class="ms-hdr">
+          <a class="ms-mark" href="#kit" data-go="studio" aria-label="Misty Step">
+            <img class="mb-mark-image mark-light" src="src/mark.svg" width="22" height="22" alt="">
+            <img class="mb-mark-image mark-dark" src="src/mark-dark.svg" width="22" height="22" alt="">
+            <span>Misty Step</span>
+          </a>
+          <nav class="mb-segment ms-seg" aria-label="Doors">
+            <button type="button" data-go="studio" aria-current="page">Studio</button>
+            <button type="button" data-go="advisory">Advisory</button>
+            <div class="mb-segment-ink" aria-hidden="true"><span>Studio</span><span>Advisory</span></div>
+          </nav>
+          <button class="mb-pill ms-cta" type="button" data-example="Scope a build opens an inquiry on mistystep.io. Here it stays an example.">
+            <span class="ms-l">Scope a build</span><span class="ms-s">Scope</span><svg aria-hidden="true"><use href="#i-arrow"/></svg>
+          </button>
+        </header>
+        <div class="ms-main">
+          <section class="ms-view" data-view-panel="studio" aria-labelledby="studio-h">
+            <div class="ms-hero" data-calm data-primary-task>
+              <h1 id="studio-h">Tools and games we run <em>every day.</em></h1>
+              <p class="ms-lede">An independent software studio.<br>Go on — poke the field.</p>
+            </div>
+            <div class="ms-grid">
+              <ul class="ms-ship">
+                <li><a href="#kit" data-example="Chrondle opens in its own app."><b>Chrondle</b><span>daily history game</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+                <li><a href="#kit" data-example="Linejam opens in its own app."><b>Linejam</b><span>pass-the-poem party game</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+                <li><a href="#kit" data-example="Cantrip opens in its own app."><b>Cantrip</b><span>local-first dictation for Linux</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+                <li><a href="#kit" data-go="spellbook"><b>Spellbook</b><span>open-source agent skills</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+              </ul>
+              <a class="ms-door" href="#kit" data-go="advisory">
+                <small>/advisory</small>
+                <strong>Buying an AI build?</strong>
+                <span class="ms-go">Enter Advisory<i><svg aria-hidden="true"><use href="#i-arrow"/></svg></i></span>
+              </a>
+            </div>
+          </section>
+          <section class="ms-view" data-view-panel="advisory" aria-labelledby="advisory-h" hidden>
+            <div class="ms-hero" data-calm>
+              <h1 id="advisory-h">Forward-deployed AI builds, <em>below the labs’ floor.</em></h1>
+              <p class="ms-lede">Production AI with evals, built inside your operation in weeks — by a studio that ships its own software daily.</p>
+            </div>
+            <ol class="ms-ladder" id="ladder">
+              <li><button class="ms-rung" type="button" aria-pressed="true" data-rung="Diagnostic"><span class="n"><span>01</span><span>2 weeks</span></span><span class="nm">Diagnostic</span><span class="pr">$15K</span><span class="mt">Credited toward the Sprint.</span><span class="pl"><svg aria-hidden="true"><use href="#i-plus"/></svg></span></button></li>
+              <li><button class="ms-rung key" type="button" aria-pressed="false" data-rung="Build Sprint"><span class="n"><span>02</span><span>4–6 weeks</span></span><span class="nm">Build Sprint</span><span class="pr">$45K–$90K</span><span class="mt">Production code + evals, forward‑deployed.</span><span class="pl"><svg aria-hidden="true"><use href="#i-plus"/></svg></span></button></li>
+              <li><button class="ms-rung" type="button" aria-pressed="false" data-rung="Leverage Retainer"><span class="n"><span>03</span><span>monthly</span></span><span class="nm">Leverage Retainer</span><span class="pr">$8K–$15K/mo</span><span class="mt">Full program $120K–$250K.</span><span class="pl"><svg aria-hidden="true"><use href="#i-plus"/></svg></span></button></li>
+            </ol>
+            <div class="ms-cta-row">
+              <button class="mb-pill ms-btn-lg" type="button" id="request" data-example="Requests go to mistystep.io. Nothing is sent from the kit."><span id="request-label">Request a Diagnostic</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              <span class="ms-note">Fixed fees · Public prices</span>
+            </div>
+          </section>
         </div>
-        <p class="mb-meta kit-showing" id="showing" hidden>Starting point</p>
+        <footer class="ms-foot">
+          <span>© 2026 Misty Step</span>
+          <nav aria-label="Footer">
+            <a href="#kit" data-example="Opens a booking page on mistystep.io.">Book a call</a>
+            <a href="#kit" data-go="guide">Systems</a>
+            <a href="#kit" data-example="Privacy lives on mistystep.io.">Privacy</a>
+            <a href="#kit" data-example="Terms live on mistystep.io.">Terms</a>
+            <a href="#kit" data-example="advisory.md lives on mistystep.io.">advisory.md</a>
+            <a href="#kit" data-example="llms.txt lives on mistystep.io.">llms.txt</a>
+          </nav>
+        </footer>
       </div>
 
-      <section class="mb-card kit-card spellbook" id="spellbook" role="tabpanel" aria-labelledby="spellbook-tab">
-        <form class="kit-search" id="search" role="search" data-primary-task>
-          <h1 class="kit-question"><label for="q">What do you need <em>to do?</em></label></h1>
-          <div class="kit-searchbox">
-            <svg aria-hidden="true"><use href="#i-search"/></svg>
-            <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Polish a page, verify a change…">
-            <button class="mb-pill" type="submit">Search</button>
+      <!-- Spellbook: search, results and skill detail, and a long field guide. -->
+      <div class="app sb" data-app="spellbook guide" hidden>
+        <header class="app-top">
+          <a class="app-brand" href="#kit" data-go="spellbook"><img class="mb-mark-image mark-light" src="src/mark.svg" width="22" height="22" alt=""><img class="mb-mark-image mark-dark" src="src/mark-dark.svg" width="22" height="22" alt=""><span>Spellbook</span></a>
+          <nav class="app-nav" aria-label="Spellbook">
+            <a href="#kit" data-go="spellbook">Search</a>
+            <a href="#kit" data-go="guide">Field guide</a>
+          </nav>
+        </header>
+        <section class="app-page sb-search" data-calm data-view-panel="spellbook" aria-label="Spellbook search">
+          <form class="kit-search" id="search" role="search">
+            <h1 class="kit-question"><label for="q">What do you need <em>to do?</em></label></h1>
+            <div class="kit-searchbox">
+              <svg aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Polish a page, verify a change…">
+              <button class="mb-pill" type="submit">Search</button>
+            </div>
+            <p class="kit-try"><span class="mb-meta">Try</span>
+              <button class="mb-pill mb-pill-secondary" type="button" data-try="motion">motion</button>
+              <button class="mb-pill mb-pill-secondary" type="button" data-try="verify live">verify live</button>
+              <button class="mb-pill mb-pill-secondary" type="button" data-try="teleport">teleport</button>
+            </p>
+          </form>
+          <p class="mb-meta kit-count" id="count" role="status"></p>
+          <ol class="kit-results" id="results"></ol>
+          <div class="kit-empty" id="empty" hidden>
+            <p>No skill matches <q id="empty-query"></q>.</p>
+            <button class="mb-pill mb-pill-secondary" type="button" id="clear">Clear search</button>
           </div>
-          <p class="kit-try"><span class="mb-meta">Try</span>
-            <button class="mb-pill mb-pill-secondary" type="button" data-try="motion">motion</button>
-            <button class="mb-pill mb-pill-secondary" type="button" data-try="verify live">verify live</button>
-            <button class="mb-pill mb-pill-secondary" type="button" data-try="teleport">teleport</button>
-          </p>
-        </form>
-        <p class="mb-meta kit-count" id="count" role="status"></p>
-        <ol class="kit-results" id="results"></ol>
-        <div class="kit-empty" id="empty" hidden>
-          <p>No skill matches <q id="empty-query"></q>.</p>
-          <button class="mb-pill mb-pill-secondary" type="button" id="clear">Clear search</button>
-        </div>
-      </section>
-
-      <section class="mb-card kit-card inbox" id="overmind" role="tabpanel" aria-labelledby="overmind-tab" hidden>
-        <div class="inbox-head">
-          <h2 class="mb-title">Inbox</h2>
-          <fieldset class="kit-choices inbox-filter">
-            <legend class="mb-sr">Show</legend>
-            <label><input type="radio" name="inbox" value="mine" checked><span>Needs me <b class="mb-meta" id="mine-count"></b></span></label>
-            <label><input type="radio" name="inbox" value="all"><span>All <b class="mb-meta" id="all-count"></b></span></label>
-          </fieldset>
-        </div>
-        <ol class="inbox-rows" id="rows"></ol>
-        <div class="kit-empty" id="inbox-empty" hidden>
-          <p>Nothing needs you.</p>
-          <button class="mb-pill mb-pill-secondary" type="button" id="show-all">Show all runs</button>
-        </div>
-        <p class="mb-sr" id="inbox-live" role="status"></p>
-      </section>
-    </section>
-
-    <aside class="kit-controls" aria-label="Design controls">
-      <div class="kit-actions">
-        <button class="mb-pill mb-pill-secondary" type="button" id="compare" aria-pressed="false">Compare</button>
-        <button class="mb-pill" type="button" id="share">Copy link</button>
-        <button class="mb-pill mb-pill-secondary" type="button" id="reset">Reset</button>
+        </section>
+        <article class="app-page sb-guide k-measure" data-calm data-view-panel="guide" aria-labelledby="guide-h" hidden>
+          <header>
+            <p class="mb-meta">Field guide · 9 min read · updated 12 Dec 2026</p>
+            <h1 id="guide-h" class="k-display-h">Writing a skill that <em>survives</em> the next model</h1>
+            <p class="sb-standfirst">A skill is a small, durable promise about how work gets done. Most of them rot within a model generation. These are the habits that keep one useful.</p>
+          </header>
+          <h2>Start from the outcome</h2>
+          <p>Before you write a single instruction, write the sentence a user would say when the skill worked: “the page shipped and I saw it in both themes,” not “the agent followed the checklist.” Everything else in the skill is there to make that sentence true more often. If an instruction does not move it, delete the instruction.</p>
+          <p>Outcomes age well because they describe the world, not the worker. A model two generations from now will find its own route to “the change is verified on the live preview.” It will not thank you for a twelve-step route through tools that no longer exist.</p>
+          <h2>Say what blocks, and nothing else</h2>
+          <p>The most expensive sentence in a skill is a vague prohibition. “Be careful with migrations” costs an hour of hedging on every run. “A migration that cannot be rolled back needs a written plan and an owner’s yes” costs one paragraph, once.</p>
+          <blockquote><p>Block only on broken promises, security or data flaws, and regressions the change introduced. Everything else is a follow-up.</p></blockquote>
+          <p>Lists of preferences belong in a design system, where they can be checked by a renderer, not in a skill where they can only be argued about.</p>
+          <h2>Keep the evidence honest</h2>
+          <p>A skill that ends with “and confirm it works” invites the worker to confirm by assertion. Ask instead for the thing that could only exist if it worked: the command and its real output, the screenshot at a named width, the link that opens in a fresh browser.</p>
+          <ul>
+            <li>Name the artifact: <code>npm test</code> summary lines, not “tests pass”.</li>
+            <li>Name the conditions: 1440×900 and 390×844, Light and Dark.</li>
+            <li>Name the failure you tried to cause, and what happened instead.</li>
+          </ul>
+          <h2>Subtract on a schedule</h2>
+          <p>Skills accrete. Every incident adds a rule; no incident ever removes one. Put an expiry date on tactical additions and make each one earn its renewal with evidence from real runs. When a rule has not changed an outcome in a month, it is decoration.</p>
+          <p>The same goes for scaffolding around the skill: wrappers that rename a tool, checklists that restate the intent, templates nobody fills in. Delete them and see what breaks. Usually nothing does, and the next reader has less to wade through.</p>
+          <h2>Write for a reader in a hurry</h2>
+          <p>The worker reading your skill is in the middle of a task. Put the decision first, the reasoning second and the references last. Use plain words for actions. Give every rule a reason short enough to remember, because a rule without a reason will be followed exactly where it does not apply and ignored exactly where it does.</p>
+          <p class="mb-meta sb-foot">Filed under Method · <a href="#kit" data-go="spellbook">Search all skills</a></p>
+        </article>
       </div>
-      <p class="mb-meta kit-note" id="note" role="status"></p>
-      <input class="kit-link" id="link" type="text" readonly aria-label="Share link" hidden>
-      <form class="kit-form" id="controls">
-        <fieldset class="kit-all" id="all-controls">
-          <legend class="mb-sr">Design</legend>
-          <fieldset class="kit-group">
-            <legend>Color</legend>
-            <div class="kit-swatches" id="swatches"></div>
-          </fieldset>
-          <label class="kit-group kit-range">
-            <span>Type scale <output id="type-out" for="type"></output></span>
-            <input id="type" name="type" type="range">
-          </label>
-          <fieldset class="kit-group">
-            <legend>Density</legend>
-            <div class="kit-choices">
-              <label><input type="radio" name="density" value="compact"><span>Compact</span></label>
-              <label><input type="radio" name="density" value="regular"><span>Regular</span></label>
-              <label><input type="radio" name="density" value="airy"><span>Airy</span></label>
+
+      <!-- Overmind: inbox, run detail, ledger and settings. -->
+      <div class="app om" data-app="inbox run ledger settings" hidden>
+        <header class="app-top">
+          <a class="app-brand" href="#kit" data-go="inbox"><img class="mb-mark-image mark-light" src="src/mark.svg" width="22" height="22" alt=""><img class="mb-mark-image mark-dark" src="src/mark-dark.svg" width="22" height="22" alt=""><span>Overmind</span></a>
+          <nav class="app-nav" aria-label="Overmind">
+            <a href="#kit" data-go="inbox">Inbox</a>
+            <a href="#kit" data-go="ledger">Ledger</a>
+            <a href="#kit" data-go="settings">Settings</a>
+          </nav>
+        </header>
+        <section class="app-page om-inbox" data-calm data-view-panel="inbox" aria-labelledby="inbox-h">
+          <div class="inbox-head">
+            <h1 class="mb-title" id="inbox-h">Inbox</h1>
+            <fieldset class="kit-choices inbox-filter">
+              <legend class="mb-sr">Show</legend>
+              <label><input type="radio" name="inbox" value="mine" checked><span>Needs me <b class="mb-meta" id="mine-count"></b></span></label>
+              <label><input type="radio" name="inbox" value="all"><span>All <b class="mb-meta" id="all-count"></b></span></label>
+            </fieldset>
+          </div>
+          <ol class="inbox-rows" id="rows"></ol>
+          <div class="kit-empty" id="inbox-empty" hidden>
+            <p>Nothing needs you.</p>
+            <button class="mb-pill mb-pill-secondary" type="button" id="show-all">Show all runs</button>
+          </div>
+          <p class="mb-sr" id="inbox-live" role="status"></p>
+        </section>
+        <section class="app-page om-run" data-calm data-view-panel="run" aria-labelledby="run-h" hidden>
+          <a class="om-back" href="#kit" data-go="inbox"><svg aria-hidden="true"><use href="#i-back"/></svg>Inbox</a>
+          <header class="om-run-head">
+            <p class="mb-meta" id="run-repo"></p>
+            <h1 class="mb-title" id="run-h"></h1>
+            <p class="om-badge" id="run-status"></p>
+          </header>
+          <dl class="om-facts" id="run-facts"></dl>
+          <h2 class="om-sub">Evidence</h2>
+          <ol class="om-evidence" id="run-evidence"></ol>
+          <div class="om-run-actions">
+            <button class="mb-pill" type="button" id="run-act">Approve</button>
+            <button class="mb-pill mb-pill-secondary" type="button" id="run-changes">Request changes</button>
+            <p class="om-feedback" id="run-feedback" role="status"></p>
+          </div>
+        </section>
+        <section class="app-page om-ledger" data-calm data-view-panel="ledger" aria-labelledby="ledger-h" hidden>
+          <div class="om-ledger-head">
+            <h1 class="mb-title" id="ledger-h">Ledger</h1>
+            <div class="om-filters">
+              <label class="k-field"><span class="mb-meta">Filter</span><input id="ledger-q" type="search" placeholder="Run, title, repository or model" autocomplete="off"></label>
+              <label class="k-field"><span class="mb-meta">Status</span>
+                <select id="ledger-status">
+                  <option value="all">All statuses</option>
+                  <option value="passed">Passed</option>
+                  <option value="failed">Failed</option>
+                  <option value="review">Needs review</option>
+                  <option value="running">Running</option>
+                </select>
+              </label>
             </div>
-          </fieldset>
-          <fieldset class="kit-group">
-            <legend>Button shape</legend>
-            <div class="kit-choices">
-              <label><input type="radio" name="shape" value="pill"><span>Pill</span></label>
-              <label><input type="radio" name="shape" value="soft"><span>Soft</span></label>
-              <label><input type="radio" name="shape" value="square"><span>Square</span></label>
+          </div>
+          <div class="om-table-wrap">
+            <table class="om-table">
+              <caption class="mb-sr">Runs, sortable by column</caption>
+              <thead><tr id="ledger-cols"></tr></thead>
+              <tbody id="ledger-rows"></tbody>
+              <tfoot><tr id="ledger-total"></tr></tfoot>
+            </table>
+          </div>
+          <div class="kit-empty" id="ledger-empty" hidden>
+            <p>No runs match.</p>
+            <button class="mb-pill mb-pill-secondary" type="button" id="ledger-clear">Clear filters</button>
+          </div>
+          <p class="mb-sr" id="ledger-live" role="status"></p>
+        </section>
+        <section class="app-page om-settings" data-calm data-view-panel="settings" aria-labelledby="settings-h" hidden>
+          <header>
+            <h1 class="mb-title" id="settings-h">Settings</h1>
+            <p class="om-sub-lede">Workspace defaults for new runs. This example keeps changes in the page.</p>
+          </header>
+          <form class="om-form" id="settings" novalidate>
+            <div class="k-field" data-field="name">
+              <label for="s-name">Workspace name</label>
+              <input id="s-name" name="name" type="text" autocomplete="off" aria-describedby="s-name-msg">
+              <p class="k-msg" id="s-name-msg"></p>
             </div>
-          </fieldset>
-          <fieldset class="kit-group">
-            <legend>Press</legend>
-            <div class="kit-choices">
-              <label><input type="radio" name="press" value="soft"><span>Soft</span></label>
-              <label><input type="radio" name="press" value="firm"><span>Firm</span></label>
-              <label><input type="radio" name="press" value="deep"><span>Deep</span></label>
+            <div class="k-field" data-field="email">
+              <label for="s-email">Notification email</label>
+              <input id="s-email" name="email" type="email" autocomplete="off" placeholder="ops@example.com" aria-describedby="s-email-msg">
+              <p class="k-msg" id="s-email-msg"></p>
             </div>
-          </fieldset>
-          <fieldset class="kit-group">
-            <legend>Spring</legend>
-            <div class="kit-choices">
-              <label><input type="radio" name="spring" value="calm"><span>Calm</span></label>
-              <label><input type="radio" name="spring" value="lively"><span>Lively</span></label>
-              <label><input type="radio" name="spring" value="bouncy"><span>Bouncy</span></label>
+            <div class="k-field" data-field="model">
+              <label for="s-model">Default model</label>
+              <select id="s-model" name="model" aria-describedby="s-model-msg"></select>
+              <p class="k-msg" id="s-model-msg"></p>
             </div>
-          </fieldset>
-          <fieldset class="kit-group">
-            <legend>Background</legend>
-            <div class="kit-choices">
-              <label><input type="radio" name="texture" value="halftone"><span>Halftone</span></label>
-              <label><input type="radio" name="texture" value="dots"><span>Dots</span></label>
-              <label><input type="radio" name="texture" value="hatch"><span>Hatch</span></label>
-              <label><input type="radio" name="texture" value="off"><span>Off</span></label>
+            <div class="k-field" data-field="parallel">
+              <label for="s-parallel">Parallel runs <output class="mb-meta" for="s-parallel" id="s-parallel-out"></output></label>
+              <input id="s-parallel" name="parallel" type="range" min="1" max="12" step="1" aria-describedby="s-parallel-msg">
+              <p class="k-msg" id="s-parallel-msg"></p>
             </div>
-          </fieldset>
-          <fieldset class="kit-group" id="pointer-group">
-            <legend>Pointer</legend>
-            <div class="kit-choices">
-              <label><input type="radio" name="pointer" value="still"><span>Still</span></label>
-              <label><input type="radio" name="pointer" value="lens"><span>Lens</span></label>
-              <label><input type="radio" name="pointer" value="ripple"><span>Ripple</span></label>
+            <fieldset class="k-field" data-field="policy">
+              <legend>Review policy</legend>
+              <label class="k-check"><input type="radio" name="policy" value="blind"><span>Blind verifier from another model family</span></label>
+              <label class="k-check"><input type="radio" name="policy" value="owner"><span>Owner reviews every run</span></label>
+              <label class="k-check"><input type="radio" name="policy" value="none"><span>No review (examples only)</span></label>
+              <p class="k-msg" id="s-policy-msg"></p>
+            </fieldset>
+            <fieldset class="k-field">
+              <legend>Email me when a run</legend>
+              <label class="k-check"><input type="checkbox" name="notifyFailed"><span>Fails</span></label>
+              <label class="k-check"><input type="checkbox" name="notifyReview"><span>Needs my review</span></label>
+              <label class="k-check"><input type="checkbox" name="notifyPassed"><span>Passes</span></label>
+            </fieldset>
+            <label class="k-switch"><input type="checkbox" role="switch" name="archive"><span class="k-switch-track" aria-hidden="true"></span><span>Archive passed runs after a week</span></label>
+            <div class="om-form-actions">
+              <button class="mb-pill" type="submit" id="s-save">Save settings</button>
+              <button class="mb-pill mb-pill-secondary" type="button" id="s-revert">Revert</button>
+              <p class="om-feedback" id="s-feedback" role="status"></p>
             </div>
-          </fieldset>
-          <label class="kit-group kit-range" id="intensity-group">
-            <span>Intensity <output id="intensity-out" for="intensity"></output></span>
-            <input id="intensity" name="intensity" type="range">
-          </label>
-        </fieldset>
-      </form>
-      <details class="kit-export">
-        <summary>Export values <svg aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-        <pre class="mb-meta" id="export-css"></pre>
-        <div class="kit-export-actions">
-          <button class="mb-pill mb-pill-secondary" type="button" id="copy-css">Copy CSS</button>
-          <button class="mb-pill mb-pill-secondary" type="button" id="copy-json">Copy JSON</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Components on their own, with their states. -->
+      <div class="app cx" data-app="components" hidden>
+        <section class="app-page cx-page" data-calm data-view-panel="components" aria-labelledby="cx-h">
+          <header>
+            <h1 class="mb-title" id="cx-h">Components</h1>
+            <p class="om-sub-lede">Every shared component in its states. Tune the design and watch them move together.</p>
+          </header>
+          <div class="cx-grid">
+            <section class="cx-sec" aria-labelledby="cx-nav"><h2 id="cx-nav" class="cx-h">Navigation and tabs</h2>
+              <div class="mb-segment cx-seg" role="tablist" aria-label="Segment example">
+                <button type="button" role="tab" aria-selected="true" id="cx-t1" aria-controls="cx-p1">Day</button>
+                <button type="button" role="tab" aria-selected="false" id="cx-t2" aria-controls="cx-p1" tabindex="-1">Week</button>
+                <button type="button" role="tab" aria-selected="false" id="cx-t3" aria-controls="cx-p1" tabindex="-1">Month</button>
+              </div>
+              <p class="mb-meta" id="cx-p1" role="tabpanel" aria-labelledby="cx-t1">Showing: Day</p>
+              <nav class="cx-tabs" aria-label="Tabs example"><a href="#kit" aria-current="page" data-noop>Overview</a><a href="#kit" data-noop>Runs</a><a href="#kit" data-noop>Evidence with a much longer label</a></nav>
+            </section>
+            <section class="cx-sec" aria-labelledby="cx-btn"><h2 id="cx-btn" class="cx-h">Buttons and icon actions</h2>
+              <div class="cx-row">
+                <button class="mb-pill" type="button">Primary</button>
+                <button class="mb-pill mb-pill-secondary" type="button">Secondary</button>
+                <button class="mb-pill mb-pill-secondary mb-icon" type="button" aria-label="Search"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
+                <button class="mb-pill" type="button" disabled>Disabled</button>
+              </div>
+              <div class="cx-row">
+                <button class="mb-pill" type="button" id="cx-busy"><span>Run checks</span></button>
+                <button class="mb-pill mb-pill-secondary" type="button" aria-pressed="false" id="cx-toggle">Pin</button>
+                <button class="mb-pill mb-pill-secondary cx-long" type="button">A much longer action label that wraps</button>
+              </div>
+              <p class="mb-meta" id="cx-busy-msg" role="status"></p>
+            </section>
+            <section class="cx-sec" aria-labelledby="cx-link"><h2 id="cx-link" class="cx-h">Links</h2>
+              <p>Read the <a href="#kit" data-go="guide">field guide</a>, or <a href="#kit" data-go="ledger">open the ledger</a> to compare runs across a deliberately long sentence that wraps onto a second line.</p>
+              <p><a class="cx-standalone" href="#kit" data-go="inbox">Open inbox<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+            </section>
+            <section class="cx-sec" aria-labelledby="cx-in"><h2 id="cx-in" class="cx-h">Text inputs and selects</h2>
+              <label class="k-field"><span>Default</span><input type="text" placeholder="Name a run"></label>
+              <label class="k-field"><span>Filled with long content</span><input type="text" value="misty-step/manaburn · overmind/c4856fa2-studio-kit · a very long branch name"></label>
+              <div class="k-field is-error"><label for="cx-err">Error</label><input id="cx-err" type="email" value="ops@" aria-invalid="true" aria-describedby="cx-err-msg"><p class="k-msg" id="cx-err-msg">Use a full address, like ops@example.com.</p></div>
+              <label class="k-field"><span>Disabled</span><input type="text" value="Locked by policy" disabled></label>
+              <label class="k-field"><span>Select</span><select><option>Opus 5.5</option><option>Sonnet 5.5</option><option>Haiku 5.5</option></select></label>
+            </section>
+            <section class="cx-sec" aria-labelledby="cx-ch"><h2 id="cx-ch" class="cx-h">Sliders, checkboxes, radios, switches</h2>
+              <label class="k-field"><span>Budget <output class="mb-meta" id="cx-range-out">$40</output></span><input type="range" id="cx-range" min="0" max="100" value="40"></label>
+              <label class="k-check"><input type="checkbox" checked><span>Checked</span></label>
+              <label class="k-check"><input type="checkbox"><span>Unchecked</span></label>
+              <label class="k-check"><input type="checkbox" disabled><span>Disabled</span></label>
+              <fieldset class="k-field cx-radios"><legend class="mb-sr">Radio example</legend>
+                <label class="k-check"><input type="radio" name="cx-r" checked><span>First</span></label>
+                <label class="k-check"><input type="radio" name="cx-r"><span>Second</span></label>
+              </fieldset>
+              <label class="k-switch"><input type="checkbox" role="switch" checked><span class="k-switch-track" aria-hidden="true"></span><span>Switch on</span></label>
+              <label class="k-switch"><input type="checkbox" role="switch" disabled><span class="k-switch-track" aria-hidden="true"></span><span>Switch disabled</span></label>
+            </section>
+            <section class="cx-sec" aria-labelledby="cx-list"><h2 id="cx-list" class="cx-h">Lists, cards and badges</h2>
+              <ul class="cx-list">
+                <li><span>Unit tests</span><span class="k-badge is-ok">Passed</span></li>
+                <li><span>Headed browser walk</span><span class="k-badge is-warn">Needs review</span></li>
+                <li><span>Blind verdict with a long description that needs to wrap</span><span class="k-badge is-bad">Failed</span></li>
+                <li><span>Release watch</span><span class="k-badge">Queued</span></li>
+              </ul>
+              <div class="mb-card cx-card mb-lift"><p class="mb-meta">Card</p><p class="cx-card-t">Paginate archived traces</p><p>Hairline, radius, padding and elevation come from the design.</p></div>
+            </section>
+            <section class="cx-sec cx-wide" aria-labelledby="cx-tbl"><h2 id="cx-tbl" class="cx-h">Table</h2>
+              <div class="om-table-wrap"><table class="om-table cx-table">
+                <thead><tr><th scope="col">Run</th><th scope="col">Status</th><th scope="col" class="num">Minutes</th><th scope="col" class="num">Cost</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">r-4180</td><td><span class="k-badge is-ok">Passed</span></td><td class="num">12</td><td class="num">$4.20</td></tr>
+                  <tr aria-selected="true"><td class="mono">r-4173</td><td><span class="k-badge is-warn">Needs review</span></td><td class="num">38</td><td class="num">$11.85</td></tr>
+                  <tr><td class="mono">r-4166</td><td><span class="k-badge is-bad">Failed</span></td><td class="num">7</td><td class="num">$1.10</td></tr>
+                </tbody>
+              </table></div>
+            </section>
+            <section class="cx-sec cx-wide" aria-labelledby="cx-fb"><h2 id="cx-fb" class="cx-h">Feedback</h2>
+              <p class="k-note is-ok"><svg aria-hidden="true"><use href="#i-check"/></svg>Saved. The next run uses these settings.</p>
+              <p class="k-note is-bad"><svg aria-hidden="true"><use href="#i-x"/></svg>Could not reach the preview. Retry in a minute.</p>
+              <p class="k-note"><svg aria-hidden="true"><use href="#i-info"/></svg>Runs older than a week are archived.</p>
+              <div class="k-progress" role="progressbar" aria-label="Run progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><span></span></div>
+            </section>
+          </div>
+        </section>
+      </div>
+      <p class="mb-sr" id="example-live" role="status"></p>
+      <p class="kit-toast" id="toast" role="status" hidden></p>
+    </main>
+
+    <aside class="kit-panel" id="panel" aria-label="Design controls">
+      <div class="kp-head">
+        <p class="kp-title">Tune</p>
+        <button class="kp-btn" type="button" id="compare" aria-pressed="false">Compare</button>
+        <div class="kp-dock" id="dock">
+          <button class="kp-icon" id="theme" type="button" aria-label="Theme: System. Switch to Light."><svg aria-hidden="true"><use href="#i-system"/></svg></button>
+          <button class="kp-icon" id="toggle" type="button" aria-expanded="true" aria-controls="panel" aria-label="Hide controls"><svg aria-hidden="true"><use href="#i-hide"/></svg></button>
         </div>
-      </details>
+      </div>
+      <div class="kp-tabs" role="tablist" aria-label="What to tune" id="tabs"></div>
+      <p class="kp-note"><span id="note" role="status"></span><button class="kp-link" type="button" id="undo" hidden>Undo</button></p>
+      <div class="kp-body" id="kp-body"></div>
     </aside>
-  </main>
+  </div>
 </body>
 </html>

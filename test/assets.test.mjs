@@ -37,11 +37,18 @@ test('type, spacing, radius, motion and theme roles are complete and agree with 
     body: { fontFamily: 'IBM Plex Sans', fontWeight: 400, lineHeight: 1.55 },
     mono: { fontFamily: 'IBM Plex Mono', fontWeight: 400, lineHeight: 1.45, fontVariantNumeric: 'tabular-nums' },
     scale: 1,
+    roleScale: { display: 1, body: 1, meta: 1 },
+    tracking: { body: '0em', meta: '0em' },
   })
   assert.deepEqual(tokens.spacing, {
     scale: { 1: '4px', 2: '8px', 3: '12px', 4: '16px', 5: '20px', 6: '24px', 8: '32px', 12: '48px' },
-    gutter: 'clamp(20px, 3.4vw, 48px)', tap: '44px', hairline: '1px',
+    gutter: 'clamp(20px, 3.4vw, 48px)', tap: '44px', hairline: '1px', measure: '68ch', pad: '20px', row: '44px',
   })
+  assert.equal(tokens.elevation, 'none')
+  assert.ok(css.includes('--mb-shadow: none;'))
+  for (const role of ['measure', 'pad', 'row']) assert.ok(css.includes(`--mb-${role}: ${tokens.spacing[role]};`), role)
+  for (const [role, value] of Object.entries(tokens.typography.roleScale)) assert.ok(css.includes(`--mb-${role}-scale: ${value};`), role)
+  for (const [role, value] of Object.entries(tokens.typography.tracking)) assert.ok(css.includes(`--mb-${role}-tracking: ${value};`), role)
   assert.deepEqual(tokens.radii, { card: '16px', drawer: '20px', pill: '9999px' })
   assert.deepEqual(tokens.motion, {
     duration: { tint: '120ms', press: '160ms', lift: '220ms', drawer: '280ms' },
@@ -52,13 +59,14 @@ test('type, spacing, radius, motion and theme roles are complete and agree with 
     },
     pressScale: .97,
   })
-  assert.deepEqual(tokens.field, { textures: ['halftone', 'dots', 'hatch', 'off'], default: 'halftone', intensity: 1 })
+  assert.deepEqual(tokens.field, { textures: ['halftone', 'dots', 'hatch', 'off'], default: 'halftone', intensity: 1, cell: '12px', dot: 1 })
+  assert.ok(css.includes(`--mb-field-cell: ${tokens.field.cell};`) && css.includes(`--mb-field-dot: ${tokens.field.dot};`))
   assert.ok(css.includes(`--mb-type-scale: ${tokens.typography.scale};`))
   assert.ok(css.includes(`--mb-press-scale: ${tokens.motion.pressScale};`))
   assert.ok(css.includes(`--mb-field-intensity: ${tokens.field.intensity};`))
   assert.deepEqual(tokens.theme, { default: 'system', supports: ['system', 'light', 'dark'], liveSystemUpdates: true, fouc: false })
   for (const [kind, type] of Object.entries(tokens.typography)) {
-    if (kind === 'scale') continue
+    if (!type.fontFamily) continue
     assert.ok(css.includes(`--mb-${kind}-weight: ${type.fontWeight};`))
     assert.ok(css.includes(`--mb-${kind}-leading: ${type.lineHeight};`))
   }
@@ -67,7 +75,8 @@ test('type, spacing, radius, motion and theme roles are complete and agree with 
   for (const [role, value] of Object.entries(tokens.motion.duration)) assert.ok(css.includes(`--mb-${role}-time: ${value};`))
   for (const [role, value] of Object.entries(tokens.motion.easing)) assert.ok(css.includes(`--mb-ease-${role}: cubic-bezier(${value.join(', ')});`))
   assert.ok(css.includes(`--mb-tap: ${tokens.spacing.tap};`))
-  assert.ok(css.includes(`--mb-hairline: ${tokens.spacing.hairline} solid var(--mb-line);`))
+  assert.ok(css.includes(`--mb-stroke: ${tokens.spacing.hairline};`))
+  assert.ok(css.includes('--mb-hairline: var(--mb-stroke) solid var(--mb-line);'))
 })
 
 const hashes = Object.fromEntries(read('test/source-sha256.txt').trim().split('\n').map(line => line.split(/\s+/).reverse()))

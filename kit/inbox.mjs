@@ -21,6 +21,22 @@ export function inbox() {
   }
 }
 
+/** Evidence for the run detail view: what was checked, with the observed output. */
+export function detail(run) {
+  const failed = run.status === 'failed'
+  return {
+    branch: `overmind/${String(run.id).padStart(4, '0')}-${run.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28).replace(/-$/, '')}`,
+    model: run.id % 2 ? 'opus-5-5 · medium' : 'sonnet-5-5 · high',
+    duration: `${18 + run.id * 7} min`,
+    cost: `$${(2.4 + run.id * 1.35).toFixed(2)}`,
+    evidence: [
+      { label: 'Unit tests', ok: !failed, output: failed ? '✖ 2 of 41 failed\n  preview credential rotates on schedule\n  stale token is rejected' : 'ℹ tests 41\nℹ pass 41\nℹ fail 0\nℹ skipped 0' },
+      { label: 'Headed browser walk', ok: !failed, output: failed ? 'Not run: tests failed first.' : '1440×900 and 390×844, Light and Dark\noverflow 0px · console errors 0' },
+      { label: 'Blind verdict', ok: run.status === 'passed', output: run.status === 'passed' ? 'PASS — promises kept on the live preview.' : run.status === 'review' ? 'Waiting for your review.' : run.status === 'running' ? 'Queued after the browser walk.' : 'Blocked by failing tests.' },
+    ],
+  }
+}
+
 const needsMe = (run) => run.status === 'review' || run.status === 'failed'
 const present = (run) => run.status !== 'archived'
 

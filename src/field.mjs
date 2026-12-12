@@ -2,12 +2,14 @@ import { snapSpring, spring, stepSpring } from './springs.mjs'
 
 /**
  * The Manaburn dither field: one WebGL2 full-screen pass, ordered-dithered
- * through an 8×8 Bayer matrix. Studio draws drifting metaballs on warm paper;
- * Advisory draws a contour map with traced circuits on slate. A door
- * transition sweeps a dithered seam from the control that was pressed, the
- * pointer lenses the field, and a poke on open ground sends a ripple. The
- * hero's text box stays calm. Reduced motion freezes time and drops the
- * pointer, ripples and seam. Without WebGL2 the CSS halftone shows through.
+ * through an 8×8 Bayer matrix. Studio's form is drifting metaballs; Advisory's
+ * is a contour map with traced circuits. Palette (paper or slate) and form are
+ * independent: a theme or form change sweeps a dithered seam from the control
+ * that was pressed, the pointer lenses the field, and a poke on open ground
+ * sends a ripple. The hero's text box stays calm. Reduced motion freezes time
+ * and drops the pointer, ripples and seam. Without WebGL2 the CSS halftone
+ * shows through. `tune()` adjusts cell and dot size, forms, speed, ink and
+ * accent balance, the quiet area, lens and ripple; defaults are the source.
  */
 
 const VS = `#version 300 es
@@ -18,11 +20,9 @@ in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`
 const FS = `#version 300 es
 precision highp float;precision highp int;
 out vec4 o;
-uniform vec2 uRes;uniform float uT,uAsp,uBase,uPres,uE,uNS,uNA;uniform vec2 uPtr;
-uniform vec4 uW0,uW1,uCalm;uniform vec4 uRip[4];
-const vec3 BG0=vec3(236.,231.,219.)/255.,INK0=vec3(27.,26.,22.)/255.;
-const vec3 BG1=vec3(14.,17.,21.)/255.,INK1=vec3(.56,.60,.65);
-uniform vec3 AC0,AC1;
+uniform vec2 uRes;uniform float uT,uAsp,uPres,uE,uNS,uNA,uSub,uDot,uCount,uBal,uLensR,uRipS,uRipR;uniform vec2 uPtr,uBase;
+uniform vec4 uW0,uW1,uCalm;uniform vec2 uWT0,uWT1;uniform vec4 uRip[4];
+uniform vec3 BG0,BG1,INK0,INK1,AS0,AS1,AA0,AA1;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 uniform sampler2D uN;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture(uN,(i+f+.5)/256.).r;}
@@ -33,10 +33,10 @@ float bayer8(ivec2 p){int x=p.x&7,y=p.y&7,r=x^y;
 float dist(vec2 n){return step(.5,vn(n*.19+vec2(11.3,4.1)));}
 vec2 studio(vec2 p,float t){
  float f=0.;
- for(int i=0;i<6;i++){float fi=float(i);
+ for(int i=0;i<10;i++){float fi=float(i);if(fi>=uCount)break;
   vec2 c=vec2(uAsp*(.10+.84*fract(fi*.618+.31))+.17*sin(t*(.13+.05*fi)+fi*2.1),.5+.38*cos(t*(.11+.04*fi)+fi*1.7));
   float r=.085+.05*fract(fi*.37+.2);vec2 d=p-c;f+=r*r/(dot(d,d)+1e-4);}
- vec2 dp=p-uPtr;f+=uPres*(.010+.016*uE)/(dot(dp,dp)+.0025);
+ vec2 dp=(p-uPtr)/uLensR;f+=uPres*(.010+.016*uE)/(dot(dp,dp)+.0025);
  float g=fbm2(p*4.2+vec2(t*.05,-t*.035));
  float v=clamp(smoothstep(.5,2.4,f)+(g-.41)*.5,0.,1.);
  float ac=smoothstep(3.4,7.5,f);
@@ -44,7 +44,7 @@ vec2 studio(vec2 p,float t){
 vec2 advisory(vec2 p,float t,float h,float fw){
  float k=h*15.;
  float cl=1.-smoothstep(.5,1.5,abs(fract(k-.5)-.5)/fw);
- float pd=length(p-uPtr);float lens=uPres*(1.-smoothstep(.10,.24,pd));
+ float pd=length(p-uPtr)/uLensR;float lens=min(1.,uPres)*(1.-smoothstep(.10,.24,pd));
  float v=.01+.045*h+cl*(.16+.3*lens);float ac=0.;
  vec2 q=p/.1;vec2 fq=vec2(10./uRes.y);
  float r=floor(q.y+.5),c=floor(q.x);float dy=abs(q.y-r);
@@ -62,58 +62,57 @@ vec2 advisory(vec2 p,float t,float h,float fw){
  float node=nOn*(1.-smoothstep(.11,.11+fq.x,cheb));
  v=max(v,max(hl,vl)*(.42+.35*lens));v=max(v,node*(.75+.2*lens));
  ac=.62*max(hp,vp)+node*lens*.5;
- ac+=uPres*exp(-pow((pd-.24)/.004,2.))*.45;
+ ac+=uPres*exp(-pow((pd-.24)*uLensR/.004,2.))*.45;
  return vec2(v,ac);}
 float rip(vec2 p){float s=0.;for(int i=0;i<4;i++){vec4 R=uRip[i];if(R.w<=0.)continue;
- float d=length(p-R.xy);float rad=R.z*.5;float w=.012+R.z*.03;
- s+=R.w*exp(-pow((d-rad)/w,2.))*exp(-R.z*1.4);}return s;}
+ float d=length(p-R.xy);float rad=R.z*.5*uRipR;float w=(.012+R.z*.03)*uRipR;
+ s+=uRipS*R.w*exp(-pow((d-rad)/w,2.))*exp(-R.z*1.4);}return s;}
 void main(){
- vec2 fc=gl_FragCoord.xy;vec2 p=fc/uRes.y;float t=uT;
- float m=uBase;float d0=length(p-uW0.xy),d1=length(p-uW1.xy);
- if(uW0.z>0.)m=mix(m,uW0.w,clamp((uW0.z-d0)/.14,0.,1.));
- if(uW1.z>0.)m=mix(m,uW1.w,clamp((uW1.z-d1)/.14,0.,1.));
+ vec2 cell=floor(gl_FragCoord.xy/uSub);vec2 loc=fract(gl_FragCoord.xy/uSub)-.5;
+ vec2 fc=cell+.5;vec2 p=fc/(uRes.y/uSub);float t=uT;
+ float m=uBase.x,pal=uBase.y;float d0=length(p-uW0.xy),d1=length(p-uW1.xy);
+ if(uW0.z>0.){float k=clamp((uW0.z-d0)/.14,0.,1.);m=mix(m,uWT0.x,k);pal=mix(pal,uWT0.y,k);}
+ if(uW1.z>0.){float k=clamp((uW1.z-d1)/.14,0.,1.);m=mix(m,uWT1.x,k);pal=mix(pal,uWT1.y,k);}
  float hA=0.,fwA=1.;
  if(uNA>.5){hA=fbm3(p*1.3+vec2(t*.011,-t*.007)+3.7)*1.14;fwA=max(fwidth(hA*15.),1e-4);}
  vec2 s=vec2(0),a=vec2(0);
  if(uNS>.5&&m<.999)s=studio(p,t);
  if(uNA>.5&&m>.001)a=advisory(p,t,hA,fwA);
- float v=mix(s.x,a.x,m),ac=mix(s.y,a.y,m);
+ float v=mix(s.x,a.x,m),ac=mix(s.y,a.y,m)*(1.+uBal);
  float rp=rip(p);v+=rp*(1.-.6*m);ac+=rp*m*.6;
  vec2 lo=smoothstep(uCalm.xy-.09,uCalm.xy+.01,p),hi=1.-smoothstep(uCalm.zw-.01,uCalm.zw+.09,p);
  float calm=lo.x*lo.y*hi.x*hi.y;v*=1.-calm;ac*=1.-calm;
  float seam=0.;
  if(uW0.z>0.)seam=max(seam,exp(-pow((uW0.z-d0)/.011,2.)));
  if(uW1.z>0.)seam=max(seam,exp(-pow((uW1.z-d1)/.011,2.)));
- float th=bayer8(ivec2(fc));
- vec3 col=mix(BG0,BG1,m);
- if(v>th)col=mix(INK0,INK1,m);
- if(ac>fract(th+.37))col=mix(AC0,AC1,m);
- if(seam*.95>th)col=mix(AC0,AC1,1.-m);
+ float th=bayer8(ivec2(cell));
+ vec3 bg=mix(BG0,BG1,pal);vec3 col=bg;
+ if(v>th)col=mix(INK0,INK1,pal);
+ if(ac>fract(th+.37))col=mix(mix(AS0,AS1,pal),mix(AA0,AA1,pal),m);
+ if(uSub>1.&&length(loc)>uDot*.5)col=bg;
+ if(seam*.95>th)col=mix(mix(AS0,AS1,1.-pal),mix(AA0,AA1,1.-pal),m);
  o=vec4(col,1.);}`
 
 const UNIFORMS = [
-  'uRes',
-  'uT',
-  'uAsp',
-  'uBase',
-  'uPres',
-  'uE',
-  'uNS',
-  'uNA',
-  'uPtr',
-  'uW0',
-  'uW1',
-  'uCalm',
-  'uRip',
-  'uN',
-  'AC0',
-  'AC1',
+  'uRes', 'uT', 'uAsp', 'uBase', 'uPres', 'uE', 'uNS', 'uNA', 'uPtr', 'uW0', 'uW1', 'uWT0', 'uWT1',
+  'uCalm', 'uRip', 'uN', 'uSub', 'uDot', 'uCount', 'uBal', 'uLensR', 'uRipS', 'uRipR',
+  'BG0', 'BG1', 'INK0', 'INK1', 'AS0', 'AS1', 'AA0', 'AA1',
 ]
 
 const WAVE_MS = 1050
-// Vermilion dots on paper, slate-blue on the contour field: the source colors.
-const SOURCE_ACCENT = ['#D23F1E', '#7EA2FF']
+// The source colors: paper and slate, their ink, vermilion dots on the
+// organic form and slate-blue on the contour form (vermilion on paper).
+const SOURCE = {
+  canvas: ['#ECE7DB', '#0E1115'],
+  ink: ['#1B1A16', '#8F99A6'],
+  organic: ['#D23F1E', '#E85B3A'],
+  contours: ['#D23F1E', '#7EA2FF'],
+}
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+/** Tunable defaults; each matches the source field. */
+export const FIELD_DEFAULTS = Object.freeze({
+  cell: 3, dot: 1, count: 6, speed: 1, balance: 0, calm: 16, lens: 1, lensReach: 1, ripple: 1, rippleReach: 1,
+})
 
 /**
  * Mount the field on `canvas` inside the fixed `box`. `calmBox` returns the
@@ -128,7 +127,14 @@ export function mountField(
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let reduce = motion.matches
   const st = {
-    base: theme === 'dark' ? 1 : 0,
+    // form: 0 organic, 1 contours; pal: 0 paper, 1 slate. The form follows the
+    // palette, as in the source, until setForm() makes it independent.
+    form: theme === 'dark' ? 1 : 0,
+    pal: theme === 'dark' ? 1 : 0,
+    formFollows: true,
+    time: 0,
+    tune: { ...FIELD_DEFAULTS },
+    colors: null,
     waves: [],
     rip: [],
     calm: [0, 0, 0, 0],
@@ -142,12 +148,19 @@ export function mountField(
     cssW: 0,
     cssH: 0,
     boost: 0,
-    accent: SOURCE_ACCENT.map(rgb),
   }
+  function paint(colors = {}) {
+    const accent = colors.accent
+    st.colors = {
+      canvas: (colors.canvas ?? SOURCE.canvas).map(rgb),
+      ink: (colors.ink ?? SOURCE.ink).map(rgb),
+      organic: (accent ?? colors.organic ?? SOURCE.organic).map(rgb),
+      contours: (accent ?? colors.contours ?? SOURCE.contours).map(rgb),
+    }
+  }
+  paint()
   let raf = 0
   let last = 0
-  let t0 = performance.now()
-  let frozenAt = 0
   let paused = false
   let alive = true
 
@@ -251,10 +264,12 @@ export function mountField(
     const dpr = Math.min(window.devicePixelRatio || 1, 3)
     const cssW = st.cssW = box.clientWidth
     const cssH = st.cssH = box.clientHeight
-    const cellCss = (cssW < 640 ? 2.5 : 3) + st.boost
+    const cellCss = st.tune.cell - (cssW < 640 ? 0.5 : 0) + st.boost
     const cellDev = Math.max(1, Math.round(cellCss * dpr))
-    const W = Math.ceil((cssW * dpr) / cellDev)
-    const H = Math.ceil((cssH * dpr) / cellDev)
+    // Round dots need a few pixels per cell; full-size cells stay one pixel, as in the source.
+    st.sub = st.tune.dot < 1 ? Math.min(6, Math.max(3, cellDev)) : 1
+    const W = Math.ceil((cssW * dpr) / cellDev) * st.sub
+    const H = Math.ceil((cssH * dpr) / cellDev) * st.sub
     if (!W || !H || !ok) return
     if (W !== st.W || H !== st.H) {
       st.W = W
@@ -275,7 +290,7 @@ export function mountField(
       return
     }
     const r = el.getBoundingClientRect()
-    const pad = 16
+    const pad = st.tune.calm
     const a = toP(r.left - pad, r.bottom + pad)
     const b = toP(r.right + pad, r.top - pad)
     st.calmT = [a[0], a[1], b[0], b[1]]
@@ -283,15 +298,19 @@ export function mountField(
     kick()
   }
 
-  function setTheme(to, origin = null) {
-    const target = to === 'dark' ? 1 : 0
+  // Sweep the field to a new form and palette from `origin`, or switch at once.
+  function sweep(form, pal, origin) {
+    const prev = st.waves.at(-1)
+    const [fromForm, fromPal] = prev ? [prev.form, prev.pal] : [st.form, st.pal]
+    if (form === fromForm && pal === fromPal) return
     if (!origin || reduce || !ok || !st.H) {
       st.waves = []
-      st.base = target
+      st.form = form
+      st.pal = pal
       kick()
       return
     }
-    if (st.waves.length >= 2) st.base = st.waves.shift().to
+    if (st.waves.length >= 2) Object.assign(st, settle(st.waves.shift()))
     const o = toP(origin[0], origin[1])
     const asp = st.W / st.H
     const far =
@@ -301,20 +320,24 @@ export function mountField(
         Math.hypot(o[0], 1 - o[1]),
         Math.hypot(asp - o[0], 1 - o[1])
       ) + 0.2
-    st.waves.push({
-      x: o[0],
-      y: o[1],
-      r: 0,
-      to: target,
-      far,
-      start: performance.now(),
-    })
+    st.waves.push({ x: o[0], y: o[1], r: 0, form, pal, far, start: performance.now() })
     kick()
+  }
+  const settle = (w) => ({ form: w.form, pal: w.pal })
+  const target = () => st.waves.at(-1) ?? st
+  function setTheme(to, origin = null) {
+    const pal = to === 'dark' ? 1 : 0
+    sweep(st.formFollows ? pal : target().form, pal, origin)
+  }
+  function setForm(to, origin = null) {
+    st.formFollows = false
+    sweep(to === 'contours' ? 1 : 0, target().pal, origin)
   }
 
   function poke(x, y) {
     if (reduce || !ok || !st.H || paused) return
     const [px, py] = toP(x, y)
+    if (st.tune.ripple <= 0) return
     st.rip.push({ x: px, y: py, start: performance.now() })
     if (st.rip.length > 4) st.rip.shift()
     st.energy = 1
@@ -378,23 +401,42 @@ export function mountField(
 
   const waveU = (i) => {
     const w = st.waves[i]
-    return w ? [w.x, w.y, w.r, w.to] : [0, 0, -1, 0]
+    return w ? [w.x, w.y, w.r, 0] : [0, 0, -1, 0]
+  }
+  const waveT = (i) => {
+    const w = st.waves[i]
+    return w ? [w.form, w.pal] : [0, 0]
   }
   const R = new Float32Array(16)
 
   function draw(t) {
     const g = gl
-    let needS = st.base < 1
-    let needA = st.base > 0
+    let needS = st.form < 1
+    let needA = st.form > 0
     for (const w of st.waves) {
-      if (w.to === 1) needA = true
+      if (w.form === 1) needA = true
       else needS = true
     }
+    const k = st.tune
+    const c = st.colors
     g.uniform2f(U.uRes, st.W, st.H)
     g.uniform1f(U.uT, t)
     g.uniform1f(U.uAsp, st.W / st.H)
-    g.uniform1f(U.uBase, st.base)
-    g.uniform1f(U.uPres, reduce ? 0 : st.pres.x)
+    g.uniform2f(U.uBase, st.form, st.pal)
+    g.uniform1f(U.uPres, reduce ? 0 : st.pres.x * k.lens)
+    g.uniform1f(U.uSub, st.sub)
+    g.uniform1f(U.uDot, k.dot)
+    g.uniform1f(U.uCount, k.count)
+    g.uniform1f(U.uBal, k.balance)
+    g.uniform1f(U.uLensR, k.lensReach)
+    g.uniform1f(U.uRipS, k.ripple)
+    g.uniform1f(U.uRipR, k.rippleReach)
+    g.uniform2fv(U.uWT0, waveT(0))
+    g.uniform2fv(U.uWT1, waveT(1))
+    for (const [name, [l, d]] of [['BG', c.canvas], ['INK', c.ink], ['AS', c.organic], ['AA', c.contours]]) {
+      g.uniform3fv(U[`${name}0`], l)
+      g.uniform3fv(U[`${name}1`], d)
+    }
     g.uniform1f(U.uE, st.energy)
     g.uniform1f(U.uNS, needS ? 1 : 0)
     g.uniform1f(U.uNA, needA ? 1 : 0)
@@ -402,8 +444,6 @@ export function mountField(
     g.uniform4fv(U.uW0, waveU(0))
     g.uniform4fv(U.uW1, waveU(1))
     g.uniform4fv(U.uCalm, st.calm)
-    g.uniform3fv(U.AC0, st.accent[0])
-    g.uniform3fv(U.AC1, st.accent[1])
     const now = performance.now()
     R.fill(0)
     st.rip.forEach((r, i) => {
@@ -422,7 +462,8 @@ export function mountField(
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     let animating = !reduce && !paused
-    const t = reduce ? 23 : (now - t0) / 1000 + frozenAt
+    if (animating) st.time += dt * st.tune.speed
+    const t = reduce ? 23 : st.time
     stepSpring(st.px, dt)
     stepSpring(st.py, dt)
     stepSpring(st.pres, dt)
@@ -432,7 +473,7 @@ export function mountField(
       w.r = (1 - Math.pow(1 - k, 3)) * w.far
     }
     while (st.waves.length && now - st.waves[0].start >= WAVE_MS)
-      st.base = st.waves.shift().to
+      Object.assign(st, settle(st.waves.shift()))
     st.rip = st.rip.filter((r) => now - r.start < 2600)
     const ease = 1 - Math.exp(-dt * 10)
     for (let i = 0; i < 4; i++)
@@ -448,10 +489,8 @@ export function mountField(
     if (document.hidden) {
       if (raf) cancelAnimationFrame(raf)
       raf = 0
-      frozenAt += (performance.now() - t0) / 1000
     } else {
-      t0 = performance.now()
-      pf.since = t0 + 700
+      pf.since = performance.now() + 700
       pf.iv = []
       pf.prev = 0
       kick()
@@ -474,7 +513,7 @@ export function mountField(
   const onMotion = ({ matches }) => {
     reduce = matches
     if (reduce) {
-      if (st.waves.length) st.base = st.waves.at(-1).to
+      if (st.waves.length) Object.assign(st, settle(st.waves.at(-1)))
       st.waves = []
       st.rip = []
       st.energy = 0
@@ -496,9 +535,33 @@ export function mountField(
 
   return {
     setTheme,
+    setForm,
     /** Accent dots on paper and on slate as '#RRGGBB'; no arguments restores the source colors. */
-    setAccent(light = SOURCE_ACCENT[0], dark = SOURCE_ACCENT[1]) {
-      st.accent = [rgb(light), rgb(dark)]
+    setAccent(light, dark) {
+      paint(light ? { accent: [light, dark ?? light] } : {})
+      kick()
+    },
+    /** Field colors as '#RRGGBB' pairs [paper, slate]: { canvas, ink, accent }; omitted roles keep the source. */
+    setColors(colors) {
+      paint(colors ?? {})
+      kick()
+    },
+    /** Adjust any of FIELD_DEFAULTS; unknown keys are ignored, omitted ones keep their value. */
+    tune(next = {}) {
+      const before = st.tune
+      st.tune = { ...before }
+      for (const key of Object.keys(FIELD_DEFAULTS)) {
+        const v = Number(next[key])
+        if (key in next && Number.isFinite(v)) st.tune[key] = v
+      }
+      st.tune.count = Math.round(Math.min(10, Math.max(0, st.tune.count)))
+      st.tune.dot = Math.min(1, Math.max(0.2, st.tune.dot))
+      st.tune.cell = Math.min(12, Math.max(1, st.tune.cell))
+      if (before.cell !== st.tune.cell || (before.dot < 1) !== (st.tune.dot < 1)) {
+        st.boost = 0
+        st.W = 0
+        resize()
+      } else if (before.calm !== st.tune.calm) measureCalm(false)
       kick()
     },
     poke,

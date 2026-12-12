@@ -82,6 +82,12 @@
   --mb-mono-leading: 1.45;
   --mb-figures: tabular-nums;
   --mb-type-scale: 1;
+  /* Per-role size and tracking on top of the overall scale. */
+  --mb-display-scale: 1;
+  --mb-body-scale: 1;
+  --mb-meta-scale: 1;
+  --mb-body-tracking: 0em;
+  --mb-meta-tracking: 0em;
 
   --mb-space-1: 4px;
   --mb-space-2: 8px;
@@ -95,10 +101,17 @@
   --mb-card-radius: 16px;
   --mb-drawer-radius: 20px;
   --mb-pill-radius: 9999px;
-  --mb-hairline: 1px solid var(--mb-line);
+  --mb-measure: 68ch;
+  --mb-pad: 20px;
+  --mb-row: 44px;
+  --mb-stroke: 1px;
+  --mb-hairline: var(--mb-stroke) solid var(--mb-line);
+  --mb-shadow: none;
   --mb-tap: 44px;
   --mb-press-scale: 0.97;
   --mb-field-intensity: 1;
+  --mb-field-cell: 12px;
+  --mb-field-dot: 1;
 
   --mb-tint-time: 120ms;
   --mb-press-time: 160ms;

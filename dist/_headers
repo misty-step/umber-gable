@@ -8,6 +8,10 @@
   Content-Type: text/javascript; charset=utf-8
 /kit.mjs
   Content-Type: text/javascript; charset=utf-8
+/ledger.mjs
+  Content-Type: text/javascript; charset=utf-8
+/settings.mjs
+  Content-Type: text/javascript; charset=utf-8
 /skills.mjs
   Content-Type: text/javascript; charset=utf-8
 /src/field.mjs

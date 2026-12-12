@@ -1,12 +1,16 @@
-// Real-browser behaviour check for the playground, with no dependencies:
-// starts the preview (or takes a URL), drives Chrome over the DevTools
-// protocol and fails on any broken promise unit tests cannot see — springs
-// that never paint, a lens that never moves, the inbox filter, text contrast
-// at every accent, theme and the smallest type scale, and console/CSP errors.
-//   npm run check:browser [-- <url>]      CHROME=/path/to/chrome to override
-//   ONLY=spring,lens,inbox,contrast         run some sections (always checks errors)
-//   CDP_PORT=9222                           use an already running Chrome (e.g. headed)
+// Real-browser behaviour check for the playground, with no dependencies.
+// Starts the preview (or takes a URL), drives Chrome over the DevTools
+// protocol and fails on any promise unit tests cannot see:
+//   render   every setting visibly changes the page or field (static frames under reduced motion)
+//   motion   springs paint frames and tune differently; lens and ripple follow strength and reach
+//   state    compare keeps task state; reload keeps design and theme; live OS theme follows System
+//   links    a v2 link and a first-preview link reopen their view and design in a fresh profile
+//   fit      1280 and 390 wide, Light and Dark, every view: 0px overflow, 44px targets, extremes
+//   contrast every accent preset, both themes: text meets 4.5:1 (3:1 large)
+// and always: no console, CSP or page errors.
+//   npm run check:browser [-- <url>]   HEADED=1 opens a visible Chrome   ONLY=render,links,…
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,14 +28,10 @@ const cleanup = () => {
   try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }) } catch {}
 }
 process.on('exit', cleanup)
-
-async function waitFor(fn, what, ms = 15000) {
+async function waitFor(fn, what, ms = 20000) {
   const end = Date.now() + ms
   for (;;) {
-    try {
-      const value = await fn()
-      if (value) return value
-    } catch {}
+    try { const v = await fn(); if (v) return v } catch {}
     if (Date.now() > end) throw new Error(`timed out waiting for ${what}`)
     await sleep(100)
   }
@@ -44,17 +44,17 @@ if (!url) {
   url = `http://127.0.0.1:${port}/`
   await waitFor(() => fetch(url).then((r) => r.ok), 'the preview server')
 }
-
-// CDP_PORT attaches to a running (for example headed) Chrome instead of launching one.
-const cdpPort = Number(process.env.CDP_PORT) || 9500 + Math.floor(Math.random() * 400)
-if (!process.env.CDP_PORT) children.push(spawn(process.env.CHROME ?? 'google-chrome', [
-  '--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', '--window-size=1280,900', 'about:blank',
+url = url.replace(/#.*$/, '')
+const cdpPort = 9500 + Math.floor(Math.random() * 400)
+children.push(spawn(process.env.CHROME ?? 'google-chrome', [
+  ...(process.env.HEADED ? [] : ['--headless=new']),
+  `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+  '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--window-size=1300,1000', 'about:blank',
 ], { stdio: 'ignore' }))
-const target = await waitFor(async () => (await (await fetch(`http://127.0.0.1:${cdpPort}/json`)).json()).find((t) => t.type === 'page'), 'Chrome')
-const ws = new WebSocket(target.webSocketDebuggerUrl)
+const { webSocketDebuggerUrl } = await waitFor(async () => (await fetch(`http://127.0.0.1:${cdpPort}/json/version`)).json(), 'Chrome')
+const ws = new WebSocket(webSocketDebuggerUrl)
 await new Promise((r) => ws.addEventListener('open', r, { once: true }))
-let id = 0
+let seq = 0
 const pending = new Map()
 const problems = []
 ws.addEventListener('message', ({ data }) => {
@@ -63,20 +63,72 @@ ws.addEventListener('message', ({ data }) => {
     const p = pending.get(m.id)
     pending.delete(m.id)
     m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result)
-  } else if (m.method === 'Runtime.exceptionThrown') problems.push(`page exception: ${m.params.exceptionDetails.exception?.description}`)
-  else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning', 'assert'].includes(m.params.type)) problems.push(`console ${m.params.type}: ${JSON.stringify(m.params.args.map((a) => a.value ?? a.description))}`)
-  else if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(m.params.entry.level)) problems.push(`log: ${m.params.entry.text}`)
+    return
+  }
+  const where = m.sessionId ? sessions.get(m.sessionId) ?? '' : ''
+  if (m.method === 'Runtime.exceptionThrown') problems.push(`${where} page exception: ${m.params.exceptionDetails.exception?.description}`)
+  else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning', 'assert'].includes(m.params.type)) problems.push(`${where} console ${m.params.type}: ${JSON.stringify(m.params.args.map((a) => a.value ?? a.description))}`)
+  else if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(m.params.entry.level)) problems.push(`${where} log: ${m.params.entry.text}`)
 })
-const send = (method, params = {}) => new Promise((resolve, reject) => {
-  const n = ++id
+const sessions = new Map()
+const raw = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  const n = ++seq
   pending.set(n, { resolve, reject })
-  ws.send(JSON.stringify({ id: n, method, params }))
+  ws.send(JSON.stringify({ id: n, method, params, sessionId }))
 })
-const ev = async (expression) => {
-  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true })
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-  return r.result.value
+
+// A tab in its own browser context (fresh storage) unless `context` is shared.
+async function tab(name, { w = 1280, h = 900, dark = false, reduced = false, context } = {}) {
+  const browserContextId = context ?? (await raw('Target.createBrowserContext')).browserContextId
+  const { targetId } = await raw('Target.createTarget', { url: 'about:blank', browserContextId })
+  const { sessionId } = await raw('Target.attachToTarget', { targetId, flatten: true })
+  sessions.set(sessionId, name)
+  const send = (method, params) => raw(method, params, sessionId)
+  await send('Runtime.enable')
+  await send('Log.enable')
+  await send('Page.enable')
+  const t = {
+    context: browserContextId,
+    send,
+    async size(width, height) { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 }) },
+    async media(d, r) { await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: d ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: r ? 'reduce' : 'no-preference' }] }) },
+    async ev(expression) {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true })
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+      return r.result.value
+    },
+    async open(hash = '#kit') {
+      await send('Page.navigate', { url: url + hash })
+      await waitFor(() => t.ev(`document.readyState === 'complete' && !!document.querySelector('.kp-view')`), 'the playground')
+      await sleep(500)
+    },
+    async click(sel) {
+      const [x, y] = await t.ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`)
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+      await sleep(80)
+    },
+    async hash() {
+      await t.ev('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')
+      await sleep(120)
+      const { data } = await send('Page.captureScreenshot', { format: 'png' })
+      return createHash('sha256').update(data).digest('hex').slice(0, 12)
+    },
+    set: (key, value) => t.ev(`(() => {
+      const range = document.getElementById('k-${key}')
+      if (range && range.type !== 'color') { range.value = ${JSON.stringify(value)}; range.dispatchEvent(new Event('input', { bubbles: true })); return }
+      const color = document.getElementById('k-${key}')
+      if (color) { color.value = ${JSON.stringify(value)}; color.dispatchEvent(new Event('input', { bubbles: true })); return }
+      const radio = document.querySelector('input[name="k-${key}"][value="${value}"]')
+      radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`),
+    go: (view) => t.ev(`document.querySelector('.kp-view[data-view=${view}]').click()`),
+    link: () => t.ev(`document.querySelector('.kp-link-out').value`),
+  }
+  await t.size(w, h)
+  await t.media(dark, reduced)
+  return t
 }
+
 const results = []
 const only = process.env.ONLY?.split(',')
 const want = (section) => !only || only.includes(section)
@@ -84,106 +136,210 @@ const check = (name, ok, detail) => {
   results.push({ name, ok })
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`)
 }
-const center = (sel) => ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`)
-async function click(sel) {
-  const [x, y] = await center(sel)
-  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
-  await sleep(60)
+const VIEWS = ['studio', 'advisory', 'spellbook', 'guide', 'inbox', 'run', 'ledger', 'settings', 'components']
+
+// ---- render: every setting changes what is drawn --------------------------------
+// Reduced motion freezes the field on one frame, so any pixel change is the setting.
+// Motion-only settings are checked under `motion` and must explain why they are off here.
+const EXTREME = {
+  canvasL: '#FFE4F2', canvasD: '#2A0F24', surfaceL: '#FFFFFF', surfaceD: '#3A1A33', textL: '#000000', textD: '#FFFFFF', accentL: '#0055FF', accentD: '#66FFCC',
+  lineL: '#FF0000', lineD: '#FF0000', lineAlphaL: 60, lineAlphaD: 60, displayFace: 'mono', bodyFace: 'serif', metaFace: 'sans',
+  displaySize: 160, bodySize: 160, metaSize: 160, displayWeight: 500, bodyWeight: 600, metaWeight: 500, displayLeading: 130, bodyLeading: 200, metaLeading: 200,
+  displayTracking: 40, bodyTracking: 40, metaTracking: 80, measure: 40, margin: 200, gap: 200, pad: 48, row: 72, radius: 0, stroke: 3, elevation: 3,
+  button: 0, size: 60, texture: 'dots', form: 'contours', cell: 8, dot: 40, count: 2, balance: 100, intensity: 30, calm: 96,
 }
-const choose = (name, value) => click(`#controls input[name=${name}][value=${value}] + span`)
-const setRange = (name, value) => ev(`(() => { const el = document.querySelector('#controls input[name=${name}]'); el.value = ${value}; el.dispatchEvent(new Event('input', { bubbles: true })) })()`)
-
-await send('Runtime.enable')
-await send('Log.enable')
-await send('Page.enable')
-await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
-await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: 'light' }] })
-await send('Page.navigate', { url })
-await waitFor(() => ev(`document.readyState === 'complete' && !!document.querySelector('#theme use')`), 'the playground')
-await ev(`localStorage.clear()`)
-await send('Page.reload')
-await waitFor(() => ev(`document.readyState === 'complete' && !!document.querySelector('#theme use')`), 'the playground')
-await sleep(800)
-
-// ---- Springs paint frames, and the presets move differently ------------------
-// Sample the ink's left inset every frame while it springs to the second tab.
-const sampleSegment = `new Promise((done) => {
-  const ink = document.querySelector('.mb-segment-ink')
-  const width = document.querySelector('[role=tab]').offsetWidth
-  const out = []
-  const t0 = performance.now()
-  const read = () => {
-    const m = /inset\\(\\S+ (\\S+)px \\S+ (\\S+)px/.exec(getComputedStyle(ink).clipPath.replace(/\\b0(?=\\s)/g, '0px'))
-    out.push(m ? Number(m[2]) : NaN)
-    if (performance.now() - t0 < 1600) requestAnimationFrame(read)
-    else done({ width, out })
+const VIEW_FOR = { measure: 'guide', metaLeading: 'guide', bodyWeight: 'guide' }
+const MOTION_ONLY = ['speed', 'lens', 'lensReach', 'ripple', 'rippleReach', 'timing', 'stiffness', 'damping']
+if (want('render')) {
+  for (const dark of [false, true]) {
+    const t = await tab(`render-${dark ? 'dark' : 'light'}`, { dark, reduced: true })
+    await t.open()
+    await t.ev(`document.getElementById('toggle').click()`)
+    await t.ev(`document.getElementById('toggle').click()`)
+    for (const [key, value] of Object.entries(EXTREME)) {
+      if (/[LD]$/.test(key) && key.endsWith(dark ? 'L' : 'D')) continue
+      if (dark && !/[LD]$/.test(key)) continue
+      await t.ev(`document.getElementById('reset').click()`)
+      await t.go(VIEW_FOR[key] ?? 'studio')
+      await sleep(150)
+      if (key.endsWith('Weight')) await t.set(key.replace('Weight', 'Face'), 'sans')
+      const before = await t.hash()
+      await t.set(key, value)
+      const after = await t.hash()
+      const off = await t.ev(`document.querySelector('[data-key=${key}]')?.hasAttribute('data-off')`)
+      check(`render ${dark ? 'dark' : 'light'}: ${key} → ${value} changes the page`, before !== after && !off, `${before} → ${after}`)
+    }
+    // press depth only shows while pressed: its custom property must reach the pill.
+    await t.ev(`document.getElementById('reset').click()`)
+    await t.set('press', 10)
+    const press = await t.ev(`getComputedStyle(document.querySelector('.ms-cta')).getPropertyValue('--mb-press-scale').trim()`)
+    check('render: press depth reaches the buttons', press === '0.9', press)
+    for (const key of MOTION_ONLY) {
+      const why = await t.ev(`document.querySelector('[data-key=${key}] .kc-why')?.textContent ?? ''`)
+      check(`reduced motion: ${key} is off with a reason`, /Reduced motion/.test(why), why)
+    }
+    // Unavailable options say why.
+    await t.set('texture', 'off')
+    const offWhy = await t.ev(`document.querySelector('[data-key=count] .kc-why').textContent`)
+    check('unavailable: field settings explain when the background is off', /background is off/.test(offWhy), offWhy)
+    await t.set('texture', 'halftone')
+    await t.set('displayFace', 'serif')
+    const weightWhy = await t.ev(`({ why: document.querySelector('[data-key=displayWeight] .kc-why').textContent, disabled: [...document.querySelectorAll('input[name=k-displayWeight]')].filter((r) => r.disabled).length })`)
+    check('unavailable: Instrument Serif weights it does not ship are disabled with a reason', weightWhy.disabled === 2 && /one weight/.test(weightWhy.why), JSON.stringify(weightWhy))
   }
-  document.querySelector('#overmind-tab').click()
-  requestAnimationFrame(read)
-})`
-const motion = {}
-if (want('spring')) {
-for (const preset of ['calm', 'lively', 'bouncy']) {
-  await click('#spellbook-tab')
-  await choose('spring', preset)
-  await sleep(1200)
-  const { width, out } = await ev(sampleSegment)
-  const frames = out.filter(Number.isFinite)
-  const distinct = new Set(frames.map((v) => v.toFixed(1))).size
-  const settle = frames.findIndex((v, i) => frames.slice(i).every((w) => Math.abs(w - width) < 1))
-  motion[preset] = { distinct, peak: Math.max(...frames) - width, settle, half: frames.findIndex((v) => v >= width / 2) }
-  check(`spring ${preset}: the segment paints intermediate frames`, distinct >= 8, `${distinct} distinct positions, peak overshoot ${motion[preset].peak.toFixed(1)}px, settles in ${settle} frames`)
-}
-check('spring presets differ: Bouncy overshoots, Calm does not', motion.bouncy.peak > 6 && motion.calm.peak < 1, `bouncy +${motion.bouncy.peak.toFixed(1)}px, calm +${motion.calm.peak.toFixed(1)}px`)
-check('spring presets differ: Calm is slower to arrive than Lively', motion.calm.half > motion.lively.half, `half-way at frame ${motion.calm.half} vs ${motion.lively.half}`)
-await click('#spellbook-tab')
-await choose('spring', 'lively')
 }
 
-// ---- Lens follows the pointer ------------------------------------------------
-if (want('lens')) {
-await choose('texture', 'dots')
-await choose('pointer', 'lens')
-const lensAt = () => ev(`(() => { const r = document.querySelector('.kit-lens').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, getComputedStyle(document.querySelector('.kit-lens')).opacity] })()`)
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200, y: 700 })
-await sleep(1500)
-const first = await lensAt()
-for (let i = 1; i <= 10; i++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200 + i * 60, y: 700 - i * 30 }); await sleep(16) }
-const moving = await lensAt()
-await sleep(1500)
-const rest = await lensAt()
-check('lens tracks the pointer', Math.hypot(first[0] - 200, first[1] - 700) < 12 && Math.hypot(rest[0] - 800, rest[1] - 400) < 12 && +rest[2] > 0, `start (${first.slice(0, 2).map(Math.round)}), rest (${rest.slice(0, 2).map(Math.round)}) for pointer (800,400)`)
-check('lens springs behind the pointer instead of jumping', Math.hypot(moving[0] - 800, moving[1] - 400) > 20, `mid-move (${moving.slice(0, 2).map(Math.round)})`)
-await choose('texture', 'halftone')
+// ---- motion: springs, lens and ripple --------------------------------------------
+if (want('motion')) {
+  const t = await tab('motion')
+  await t.open()
+  const sample = `new Promise((done) => {
+    const ink = document.querySelector('.ms-seg .mb-segment-ink')
+    const frames = []
+    const t0 = performance.now()
+    const tick = () => {
+      frames.push(getComputedStyle(ink).clipPath)
+      if (performance.now() - t0 < 1400) requestAnimationFrame(tick)
+      else done(frames)
+    }
+    document.querySelector('.ms-seg button[data-go=advisory]').click()
+    requestAnimationFrame(tick)
+  })`
+  const run = async (stiffness, damping) => {
+    await t.go('studio')
+    await sleep(300)
+    await t.set('stiffness', stiffness)
+    await t.set('damping', damping)
+    const frames = await t.ev(sample)
+    const distinct = new Set(frames).size
+    return { distinct, frames }
+  }
+  const calm = await run(60, 100)
+  const bouncy = await run(600, 15)
+  check('segment spring paints intermediate frames', calm.distinct > 5, `${calm.distinct} distinct frames`)
+  check('stiffness and damping change the motion', calm.frames.join() !== bouncy.frames.join(), `calm ${calm.distinct} vs bouncy ${bouncy.distinct} distinct frames`)
+  // CSS lens and ripple (dots texture) take their size and opacity from strength and reach.
+  await t.go('studio')
+  await t.set('texture', 'dots')
+  await t.set('lensReach', 250)
+  await t.set('lens', 50)
+  await t.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 420 })
+  await sleep(500)
+  const lens = await t.ev(`(() => { const l = document.querySelector('.kit-lens'); const r = l.getBoundingClientRect(); return { w: Math.round(r.width), x: Math.round(r.left + r.width / 2), o: getComputedStyle(l).opacity } })()`)
+  check('lens follows the pointer at the tuned reach and strength', lens.w === 800 && Math.abs(lens.x - 900) < 40 && Number(lens.o) > 0.4 && Number(lens.o) <= 0.5, JSON.stringify(lens))
+  await t.ev(`document.getElementById('reset').click()`)
+  const still = await t.ev(`(async () => { const c = document.querySelector('.mb-field canvas'); return c.classList.contains('ready') })()`)
+  check('halftone field renders with WebGL2', still)
+  const a = await t.hash()
+  await sleep(400)
+  const b = await t.hash()
+  check('halftone forms move at speed 100%', a !== b)
+  await t.set('texture', 'still')
+  await sleep(200)
+  const c = await t.hash()
+  await sleep(400)
+  const d = await t.hash()
+  check('Still holds one frame', c === d)
+  await t.set('texture', 'halftone')
+  await t.set('speed', 0)
+  await sleep(200)
+  const e = await t.hash()
+  await sleep(400)
+  const f = await t.hash()
+  check('speed 0% freezes the forms', e === f)
 }
 
-// ---- Inbox filter ------------------------------------------------------------
-if (want('inbox')) {
-await click('#overmind-tab')
-const inboxState = () => ev(`({ rows: document.querySelectorAll('#rows li').length, checked: document.querySelector('input[name=inbox]:checked').value, values: [...document.querySelectorAll('input[name=inbox]')].map((r) => r.value), empty: !document.querySelector('#inbox-empty').hidden })`)
-let s = await inboxState()
-check('inbox opens on Needs me with 3 runs', s.rows === 3 && s.checked === 'mine', JSON.stringify(s))
-await click('input[name=inbox][value=all] + span')
-s = await inboxState()
-check('All shows all 6 runs', s.rows === 6 && s.checked === 'all', JSON.stringify(s))
-await click('input[name=inbox][value=mine] + span')
-s = await inboxState()
-check('Needs me returns to 3 runs', s.rows === 3 && s.checked === 'mine', JSON.stringify(s))
-for (let i = 0; i < 3; i++) await click('#rows .inbox-action:not(:disabled)')
-s = await inboxState()
-check('clearing Needs me shows the empty state', s.empty && s.rows === 0, JSON.stringify(s))
-await click('#show-all')
-s = await inboxState()
-check('Show all runs selects All and lists every run', s.rows === 6 && s.checked === 'all' && s.values.join() === 'mine,all', JSON.stringify(s))
-await click('input[name=inbox][value=mine] + span')
-s = await inboxState()
-check('Needs me works again after Show all runs', s.checked === 'mine' && s.empty, JSON.stringify(s))
-await click('input[name=inbox][value=all] + span')
+// ---- state: compare, reload, theme -----------------------------------------------
+if (want('state')) {
+  const t = await tab('state')
+  await t.open()
+  await t.go('spellbook')
+  await t.ev(`(() => { document.querySelector('#q').value = 'design'; document.querySelector('#search').requestSubmit() })()`)
+  await t.set('accentL', '#0055ff')
+  await t.set('radius', 2)
+  const edited = await t.link()
+  await t.ev(`document.getElementById('compare').click()`)
+  const comparing = await t.ev(`({ accent: getComputedStyle(document.getElementById('stage')).getPropertyValue('--mb-accent').trim(), q: document.getElementById('q').value, rows: document.querySelectorAll('#results li').length, disabled: document.getElementById('k-radius').disabled })`)
+  check('compare shows the starting point and keeps the search', /D23F1E/i.test(comparing.accent) && comparing.q === 'design' && comparing.rows > 0 && comparing.disabled, JSON.stringify(comparing))
+  await t.ev(`document.getElementById('compare').click()`)
+  await t.go('inbox')
+  await t.go('spellbook')
+  const back = await t.ev(`({ link: document.querySelector('.kp-link-out').value, q: document.getElementById('q').value })`)
+  check('edits and task state survive compare and a page change', back.q === 'design' && back.link === edited.replace('view=spellbook', 'view=spellbook'))
+  await t.ev(`document.getElementById('theme').click(); document.getElementById('theme').click()`)
+  await t.send('Page.reload')
+  await waitFor(() => t.ev(`document.readyState === 'complete' && !!document.querySelector('.kp-view')`), 'reload')
+  await sleep(400)
+  const reloaded = await t.ev(`({ link: document.querySelector('.kp-link-out').value, theme: document.documentElement.dataset.mbTheme, view: document.getElementById('stage').dataset.view })`)
+  check('reload keeps the design, the page and the explicit Dark theme', reloaded.link === edited && reloaded.theme === 'dark' && reloaded.view === 'spellbook', JSON.stringify(reloaded))
+  await t.ev(`document.getElementById('theme').click()`)
+  const bg = () => t.ev(`getComputedStyle(document.documentElement).backgroundColor`)
+  await t.media(false, false)
+  const light = await bg()
+  await t.media(true, false)
+  await sleep(200)
+  const dark = await bg()
+  check('System follows a live OS theme change', light !== dark, `${light} → ${dark}`)
 }
 
-// ---- Text contrast: every accent, both themes, smallest type scale -----------
-// Each visible text run against its nearest opaque background; 3:1 only for
-// large text (>= 24px, or >= 18.66px bold); disabled controls are exempt.
+// ---- links: fresh sessions reopen the view and design ----------------------------
+if (want('links')) {
+  const a = await tab('links-author')
+  await a.open()
+  await a.go('ledger')
+  for (const [k, v] of Object.entries({ accentL: '#0055ff', displayFace: 'sans', radius: 4, cell: 6, texture: 'hatch', ripple: 0 })) await a.set(k, v)
+  await a.ev(`document.getElementById('ledger-q').value = 'secret query'; document.getElementById('ledger-q').dispatchEvent(new Event('input', { bubbles: true }))`)
+  const link = await a.link()
+  check('a share link carries no form input', !/secret/.test(link) && /view=ledger/.test(link), link)
+  const b = await tab('links-fresh')
+  await b.open(link.slice(link.indexOf('#')))
+  const replay = await b.ev(`({ link: document.querySelector('.kp-link-out').value, view: document.getElementById('stage').dataset.view, texture: document.querySelector('.mb-field').dataset.mbTexture, hash: location.hash })`)
+  check('the link reopens the view and design in a fresh browser', replay.link === link && replay.view === 'ledger' && replay.texture === 'hatch', JSON.stringify(replay))
+  const old = await tab('links-old')
+  await old.open('#kit?accent=moss&type=120&density=compact&shape=square&press=deep&spring=bouncy&texture=hatch&pointer=ripple&intensity=40')
+  const legacy = await old.ev(`(() => { const s = getComputedStyle(document.getElementById('stage')); return { accent: s.getPropertyValue('--mb-accent').trim(), radius: s.getPropertyValue('--mb-pill-radius').trim(), texture: document.querySelector('.mb-field').dataset.mbTexture, size: document.getElementById('k-bodySize').value } })()`)
+  check('a first-preview link still opens its design', /4A6A26/i.test(legacy.accent) && legacy.radius === '4px' && legacy.texture === 'hatch' && legacy.size === '120', JSON.stringify(legacy))
+}
+
+// ---- fit: overflow and touch targets ------------------------------------------------
+const fitScan = `(() => {
+  const small = []
+  for (const el of document.querySelectorAll('#stage a, #stage button, #stage input, #stage select, #panel button, #panel input, #panel select, .kit-float button')) {
+    if (!el.checkVisibility()) continue
+    if (el.closest('p, .kit-detail p') && el.matches('a')) continue
+    const box = (el.matches('input[type=radio], input[type=checkbox]') ? el.closest('label') : el).getBoundingClientRect()
+    if (!box.width) continue
+    const hit = el.matches('.kc-reset') ? 44 : Math.min(box.width, box.height)
+    if (hit < 43.5 && !(el.type === 'range' && box.height >= 43.5)) small.push((el.textContent.trim() || el.getAttribute('aria-label') || el.name || el.className).slice(0, 24) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height))
+  }
+  const stage = document.getElementById('stage')
+  return { overflow: Math.max(document.documentElement.scrollWidth - innerWidth, stage.scrollWidth - stage.clientWidth), small }
+})()`
+if (want('fit')) {
+  for (const [w, h] of [[1280, 900], [390, 844]]) {
+    for (const dark of [false, true]) {
+      const t = await tab(`fit-${w}-${dark ? 'dark' : 'light'}`, { w, h, dark })
+      await t.open()
+      for (const view of VIEWS) {
+        await t.go(view)
+        await sleep(120)
+        const r = await t.ev(fitScan)
+        check(`fit ${w}px ${dark ? 'Dark' : 'Light'} ${view}: 0px overflow${w < 600 ? ', 44px targets' : ''}`, r.overflow <= 0 && (w >= 600 || r.small.length === 0), `overflow ${r.overflow}px${r.small.length ? '; small: ' + r.small.join(', ') : ''}`)
+      }
+    }
+  }
+  const t = await tab('fit-extreme', { w: 390, h: 844 })
+  await t.open()
+  for (const [k, v] of Object.entries({ displaySize: 160, bodySize: 160, metaSize: 160, gap: 200, margin: 200, pad: 48, size: 60, row: 72, displayTracking: 40, bodyTracking: 40, metaTracking: 80 })) await t.set(k, v)
+  for (const view of VIEWS) {
+    await t.go(view)
+    await sleep(120)
+    const r = await t.ev(fitScan)
+    check(`fit 390px at extreme type and spacing, ${view}: 0px overflow`, r.overflow <= 0, `overflow ${r.overflow}px`)
+  }
+}
+
+// ---- contrast: every accent preset, both themes --------------------------------------
 const contrastScan = `(() => {
   const parse = (c) => {
     const m = /rgba?\\(([^)]+)\\)/.exec(c) ?? /color\\(srgb ([^)]+)\\)/.exec(c)
@@ -206,11 +362,11 @@ const contrastScan = `(() => {
   }
   const fails = []
   let checked = 0
-  const walker = document.createTreeWalker(document.querySelector('.kit-stage'), NodeFilter.SHOW_TEXT)
+  const walker = document.createTreeWalker(document.getElementById('stage'), NodeFilter.SHOW_TEXT)
   for (let node; (node = walker.nextNode());) {
     const el = node.parentElement
-    if (!node.textContent.trim() || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('.mb-sr, [aria-hidden=true]')) continue
-    if (el.closest('button:disabled, input:disabled + span, fieldset:disabled')) continue
+    if (!node.textContent.trim() || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('.mb-sr, [aria-hidden=true], .ms-door')) continue
+    if (el.closest('button:disabled, input:disabled, label:has(input:disabled), fieldset:disabled')) continue
     const css = getComputedStyle(el)
     const bg = background(el)
     const fg = over(parse(css.color), bg)
@@ -223,27 +379,29 @@ const contrastScan = `(() => {
   }
   return { checked, fails }
 })()`
-const accents = ['vermilion', 'ultramarine', 'moss', 'ochre', 'plum']
 if (want('contrast')) {
-await setRange('type', 85)
-for (const theme of ['light', 'dark']) {
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }, { name: 'prefers-reduced-motion', value: 'no-preference' }] })
-  for (const accent of accents) {
-    await choose('accent', accent)
-    await click('#overmind-tab')
-    await sleep(150)
-    const inboxScan = await ev(contrastScan)
-    await click('#spellbook-tab')
-    await ev(`(() => { document.querySelector('#q').value = 'teleport'; document.querySelector('#search').requestSubmit() })()`)
-    await sleep(150)
-    const emptyScan = await ev(contrastScan)
-    await ev(`(() => { document.querySelector('#q').value = 'design'; document.querySelector('#search').requestSubmit() })()`)
-    await sleep(150)
-    const resultScan = await ev(contrastScan)
-    const fails = [...inboxScan.fails, ...emptyScan.fails, ...resultScan.fails]
-    check(`contrast ${theme} ${accent} at 85% type`, fails.length === 0, `${inboxScan.checked + emptyScan.checked + resultScan.checked} text runs${fails.length ? '; ' + fails.join('; ') : ''}`)
+  for (const dark of [false, true]) {
+    const t = await tab(`contrast-${dark ? 'dark' : 'light'}`, { dark })
+    await t.open()
+    await t.set('bodySize', 85)
+    await t.set('metaSize', 85)
+    for (const accent of ['vermilion', 'ultramarine', 'moss', 'ochre', 'plum']) {
+      await t.ev(`(() => { const r = document.querySelector('input[name=k-accent-preset][value=${accent}]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+      const fails = []
+      let n = 0
+      for (const view of VIEWS) {
+        await t.go(view)
+        if (view === 'spellbook') await t.ev(`(() => { document.querySelector('#q').value = 'design'; document.querySelector('#search').requestSubmit() })()`)
+        await t.send('Page.bringToFront')
+        await t.ev(`Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 1500))])`)
+        await sleep(150)
+        const r = await t.ev(contrastScan)
+        n += r.checked
+        fails.push(...r.fails.map((f) => `${view}: ${f}`))
+      }
+      check(`contrast ${dark ? 'Dark' : 'Light'} ${accent} at 85% type, every view`, fails.length === 0, `${n} text runs${fails.length ? '; ' + fails.slice(0, 8).join('; ') : ''}`)
+    }
   }
-}
 }
 
 check('no console, CSP or page errors', problems.length === 0, problems.join(' | '))

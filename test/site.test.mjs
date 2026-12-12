@@ -23,7 +23,7 @@ test('the site publishes only public showcase assets with the strict CSP', () =>
   const dist = join(root, 'dist')
   const files = list(dist)
   assert.ok(files.includes('index.html') && files.includes('404.html'))
-  for (const file of files) assert.match(file, /^(?:_headers|404\.(?:html|css)|index\.html|kit\.(?:css|mjs)|design\.mjs|skills\.mjs|inbox\.mjs|src\/.+)$/, file)
+  for (const file of files) assert.match(file, /^(?:_headers|404\.(?:html|css)|index\.html|kit\.(?:css|mjs)|design\.mjs|skills\.mjs|inbox\.mjs|ledger\.mjs|settings\.mjs|src\/.+)$/, file)
   assert.ok(!files.some((f) => /^(?:test|intent|scripts|node_modules)\/|\.test\.|package\.json|AGENTS|README/.test(f)))
   const headers = readFileSync(join(dist, '_headers'), 'utf8')
   assert.ok(headers.startsWith(`/*\n  Content-Security-Policy: ${CSP}\n`))

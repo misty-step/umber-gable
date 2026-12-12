@@ -1,121 +1,197 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  ACCENTS, DEFAULTS, SCHEMA, STORE_KEY, css, decode, encode, exportJSON, load, normalize, open, reduce, save, session, shown,
+  ACCENTS, DEFAULTS, FACES, KEYS, SCHEMA, STORE_KEY, VIEWS, accentText, contrast, css, cssLines, decode, encode, exportJSON,
+  fieldFor, keysIn, load, normalize, open, reduce, save, session, shown, springFor,
 } from '../kit/design.mjs'
 
-const variation = { ...DEFAULTS, accent: 'moss', type: 120, density: 'compact', shape: 'square', press: 'deep', spring: 'bouncy', texture: 'hatch', pointer: 'ripple', intensity: 40 }
+const variation = {
+  ...DEFAULTS, canvasL: '#F4F0FF', accentL: '#2F4FC4', accentD: '#7EA2FF', textD: '#FFFFFF', lineAlphaL: 30,
+  displayFace: 'sans', displayWeight: 600, displaySize: 120, bodyLeading: 170, metaTracking: 40,
+  measure: 56, gap: 150, radius: 4, stroke: 2, elevation: 2, button: 0, size: 52, press: 8, timing: 300,
+  stiffness: 200, damping: 30, texture: 'dots', form: 'contours', cell: 5.5, dot: 60, count: 9, speed: 250,
+  balance: -40, intensity: 70, calm: 48, lens: 180, lensReach: 200, ripple: 0, rippleReach: 60,
+}
 const memory = (initial = {}) => {
   const data = new Map(Object.entries(initial))
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) }
 }
+// A real link copied from the first preview at https://manaburn.misty-step.workers.dev/#kit
+const OLD_LINK = '#kit?accent=moss&type=120&density=compact&shape=square&press=deep&spring=bouncy&texture=hatch&pointer=ripple&intensity=40'
 
-test('a share link reproduces every design choice and nothing else', () => {
-  const hash = encode(variation)
-  assert.match(hash, /^#kit\?/)
-  assert.deepEqual(decode(hash), variation)
-  for (const [key, rule] of Object.entries(SCHEMA)) {
-    const values = rule.kind === 'choice' ? rule.values : [rule.min, rule.max]
-    for (const value of values) assert.equal(decode(encode({ ...DEFAULTS, [key]: value }))?.[key] ?? DEFAULTS[key], value, key)
+test('a share link reproduces the view and every setting, and nothing else', () => {
+  const hash = encode(variation, 'ledger')
+  assert.match(hash, /^#kit\?v=2&view=ledger&/)
+  assert.deepEqual(decode(hash), { design: normalize(variation), view: 'ledger' })
+  for (const key of KEYS) {
+    const rule = SCHEMA[key]
+    const values = rule.kind === 'choice' ? rule.values : rule.kind === 'color' ? ['#000000', '#ABCDEF'] : [rule.min, rule.max]
+    for (const value of values) {
+      const design = normalize({ ...DEFAULTS, [key]: value })
+      assert.deepEqual(decode(encode(design)).design ?? DEFAULTS, design, `${key}=${value}`)
+    }
   }
-  assert.equal(encode(DEFAULTS), '#kit', 'the defaults need no parameters')
-  assert.equal(decode('#kit'), null)
-  assert.equal(decode(''), null)
-  const leaked = encode({ ...variation, q: 'secret search', query: 'x' })
-  assert.doesNotMatch(leaked, /secret|q=|query/)
-  assert.deepEqual([...new URLSearchParams(leaked.slice(5)).keys()].sort(), Object.keys(SCHEMA).sort())
+  assert.equal(encode(DEFAULTS), '#kit', 'the defaults on Studio need no parameters')
+  assert.equal(encode(DEFAULTS, 'inbox'), '#kit?v=2&view=inbox')
+  assert.deepEqual(decode('#kit?v=2&view=inbox'), { design: null, view: 'inbox' })
+  assert.deepEqual(decode('#kit'), { design: null, view: null })
+  assert.deepEqual(decode(''), { design: null, view: null })
+  const leaked = encode({ ...variation, q: 'secret search', email: 'me@example.com' })
+  assert.doesNotMatch(leaked, /secret|example\.com|q=|email/)
+  for (const key of new URLSearchParams(leaked.slice(5)).keys()) assert.ok(key === 'v' || key in SCHEMA, key)
 })
 
-test('decoding a hostile or stale link keeps only valid choices', () => {
-  assert.deepEqual(decode('#kit?accent=%3Cscript%3E&type=999&intensity=-4&shape=pill&q=hello&density=airy'), {
-    ...DEFAULTS, type: 130, density: 'airy',
-  })
-  assert.deepEqual(decode('#kit?type=1e3&intensity=33'), { ...DEFAULTS, intensity: 35 })
-  assert.deepEqual(decode('#kit?type=97'), { ...DEFAULTS, type: 95 })
-  assert.equal(decode('#kit?q=only-form-input'), null)
-  assert.deepEqual(normalize({ accent: 'constructor', texture: '__proto__' }), DEFAULTS)
+test('a first-preview link still opens its design, translated setting by setting', () => {
+  const { design, view } = decode(OLD_LINK)
+  assert.equal(view, null)
+  assert.equal(design.accentL, ACCENTS.moss.light)
+  assert.equal(design.accentD, ACCENTS.moss.dark)
+  assert.deepEqual([design.displaySize, design.bodySize, design.metaSize], [120, 120, 120])
+  assert.deepEqual([design.gap, design.pad], [75, 15])
+  assert.deepEqual([design.button, design.radius], [4, 6])
+  assert.equal(design.press, 7)
+  assert.deepEqual(springFor(design), { leadingK: 300, trailingK: 150, dampingRatio: 0.3 })
+  assert.equal(design.texture, 'hatch')
+  assert.deepEqual([design.lens, design.ripple], [100, 100])
+  assert.equal(design.intensity, 40)
+  assert.ok(css(design).includes(`--mb-accent: light-dark(${ACCENTS.moss.light}, ${ACCENTS.moss.dark});`))
+  assert.ok(css(design).includes(`--mb-accent-text: light-dark(${ACCENTS.moss.text[0]}, ${ACCENTS.moss.text[1]});`))
+  assert.deepEqual(decode('#kit?pointer=still').design, normalize({ lens: 0, ripple: 0 }))
+  assert.deepEqual(decode('#kit?spring=calm&shape=soft').design, normalize({ stiffness: 90, damping: 100, button: 12, radius: 12 }))
+  // Opening an old link starts a variation from it, on Studio.
+  const opened = open(OLD_LINK, memory())
+  assert.deepEqual(opened.start, design)
+  assert.equal(opened.view, 'studio')
+  // Re-sharing it produces a v2 link that reopens the same design.
+  assert.deepEqual(decode(encode(design)).design, design)
 })
 
-test('the applied and exported CSS overrides the system roles for each choice', () => {
+test('decoding a hostile or stale link keeps only valid settings', () => {
+  assert.deepEqual(decode('#kit?accent=%3Cscript%3E&type=999&intensity=-4&shape=pill&q=hello&density=airy').design, normalize({ gap: 130, pad: 26, button: 25, radius: 16, displaySize: 160, bodySize: 160, metaSize: 160, intensity: 0 }))
+  assert.equal(decode('#kit?q=only-form-input').design, null)
+  assert.deepEqual(decode('#kit?v=2&canvasL=zzzzzz&cell=3.7&count=99&view=__proto__&displayFace=constructor').design, normalize({ cell: 3.5, count: 10 }))
+  assert.equal(decode('#kit?v=2&view=__proto__').view, null)
+  assert.deepEqual(normalize({ texture: '__proto__', form: 'toString' }), DEFAULTS)
+  // A weight the face does not ship snaps to one it does.
+  assert.equal(normalize({ displayFace: 'serif', displayWeight: 600 }).displayWeight, 400)
+  assert.equal(normalize({ metaFace: 'mono', metaWeight: 600 }).metaWeight, 500)
+})
+
+test('the applied and exported CSS carries exactly the changed settings', () => {
+  assert.deepEqual(cssLines(DEFAULTS), [])
+  assert.match(css(DEFAULTS), /nothing to override/)
   const out = css(variation, '.app')
   assert.ok(out.startsWith('.app {\n'))
-  assert.ok(out.includes(`--mb-accent: light-dark(${ACCENTS.moss.light}, ${ACCENTS.moss.dark});`))
-  assert.ok(out.includes('--mb-type-scale: 1.2;'))
-  assert.ok(out.includes('--mb-space-4: 12px;'))
-  assert.ok(out.includes('--mb-pill-radius: 4px;'))
-  assert.ok(out.includes('--mb-press-scale: 0.93;'))
-  assert.ok(out.includes('--mb-field-intensity: 0.4;'))
-  for (const [id, accent] of Object.entries(ACCENTS)) {
-    assert.ok(css({ ...DEFAULTS, accent: id }).includes(`--mb-accent-text: light-dark(${accent.text[0]}, ${accent.text[1]});`), id)
-  }
-  assert.ok(css(DEFAULTS).includes('--mb-space-4: 16px;'))
-  assert.ok(css(DEFAULTS).includes('--mb-pill-radius: 9999px;'))
+  for (const line of [
+    '--mb-canvas: light-dark(#F4F0FF, #0E1115);', '--mb-ink: light-dark(#1B1A16, #FFFFFF);',
+    '--mb-accent: light-dark(#2F4FC4, #7EA2FF);', '--mb-line: light-dark(#1B1A164D, #ECE8DE1F);',
+    "--mb-display: 'IBM Plex Sans', sans-serif;", '--mb-display-weight: 600;', '--mb-display-scale: 1.2;',
+    '--mb-body-leading: 1.7;', '--mb-meta-tracking: 0.04em;', '--mb-measure: 56ch;', '--mb-space-4: 24px;',
+    '--mb-card-radius: 4px;', '--mb-stroke: 2px;', '--mb-hairline: var(--mb-stroke) solid var(--mb-line);',
+    '--mb-pill-radius: 0px;', '--mb-tap: 52px;', '--mb-press-scale: 0.92;', '--mb-press-time: 300ms;',
+    '--mb-field-intensity: 0.7;', '--mb-field-cell: 22px;', '--mb-field-dot: 0.6;',
+  ]) assert.ok(out.includes(line), line)
+  assert.ok(css({ ...DEFAULTS, button: 25 }).includes('nothing to override'))
   const json = JSON.parse(exportJSON(variation))
-  assert.deepEqual(json.manaburn, variation)
-  assert.deepEqual(json.field, { texture: 'hatch', pointer: 'ripple', intensity: 0.4 })
-  assert.equal(json.springs.segment.dampingRatio, 0.3)
-  assert.ok(out.includes(`--mb-accent-text: light-dark(${ACCENTS.moss.text[0]}, ${ACCENTS.moss.text[1]});`))
+  assert.deepEqual(Object.keys(json.manaburn).sort(), Object.keys(variation).filter((k) => variation[k] !== DEFAULTS[k]).sort())
+  assert.deepEqual(json.springs.segment, { leadingK: 200, trailingK: 100, dampingRatio: 0.3 })
+  assert.equal(json.field.texture, 'dots')
+  assert.equal(json.field.lensReach, 2)
+  assert.deepEqual(json.css, cssLines(variation))
 })
 
-test('every accent keeps 3:1 for marks and large type, and its text role 4.5:1, on paper and slate', () => {
-  const lum = (hex) => {
-    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-  }
-  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+test('accent text keeps 4.5:1 for presets and for any custom accent or canvas', () => {
   for (const [id, { light, dark, text }] of Object.entries(ACCENTS)) {
-    for (const paper of ['#ECE7DB', '#F3EFE5']) assert.ok(ratio(light, paper) >= 3, `${id} light ${ratio(light, paper)}`)
-    for (const slate of ['#0E1115', '#13171C']) assert.ok(ratio(dark, slate) >= 3, `${id} dark ${ratio(dark, slate)}`)
-    for (const paper of ['#ECE7DB', '#F3EFE5']) assert.ok(ratio(text[0], paper) >= 4.5, `${id} light text ${ratio(text[0], paper)}`)
-    for (const slate of ['#0E1115', '#13171C']) assert.ok(ratio(text[1], slate) >= 4.5, `${id} dark text ${ratio(text[1], slate)}`)
+    for (const paper of ['#ECE7DB', '#F3EFE5']) assert.ok(contrast(light, paper) >= 3 && contrast(text[0], paper) >= 4.5, id)
+    for (const slate of ['#0E1115', '#13171C']) assert.ok(contrast(dark, slate) >= 3 && contrast(text[1], slate) >= 4.5, id)
+    assert.deepEqual(accentText({ ...DEFAULTS, accentL: light, accentD: dark }), text)
   }
+  for (const [accentL, canvasL] of [['#FFD000', '#FFFFFF'], ['#FF8A00', '#F4E1C1'], ['#00FFAA', '#ECE7DB']]) {
+    const d = normalize({ accentL, canvasL })
+    const [t] = accentText(d)
+    assert.ok(contrast(t, d.canvasL) >= 4.5 && contrast(t, d.surfaceL) >= 4.5, `${accentL} on ${canvasL}: ${t}`)
+  }
+})
+
+test('field parameters follow the page unless a form is chosen', () => {
+  assert.equal(fieldFor(DEFAULTS, 'studio').form, 'organic')
+  assert.equal(fieldFor(DEFAULTS, 'advisory').form, 'contours')
+  assert.equal(fieldFor({ ...DEFAULTS, form: 'organic' }, 'advisory').form, 'organic')
+  assert.equal(fieldFor({ ...DEFAULTS, form: 'contours' }, 'studio').form, 'contours')
+  assert.equal(fieldFor(DEFAULTS, 'studio').colors.accent, null, 'the source field colors stay until the accent changes')
+  assert.deepEqual(fieldFor(variation, 'studio').colors.accent, ['#2F4FC4', '#7EA2FF'])
+  const f = fieldFor(variation, 'inbox')
+  assert.deepEqual([f.cell, f.dot, f.count, f.speed, f.balance, f.calm, f.lens, f.ripple], [5.5, 0.6, 9, 2.5, -0.4, 48, 1.8, 0])
+  for (const view of Object.keys(VIEWS)) assert.ok(['organic', 'contours'].includes(fieldFor(DEFAULTS, view).form))
+  for (const face of Object.values(FACES)) assert.ok(face.weights.length >= 1)
 })
 
 test('comparing shows the starting point without losing edits', () => {
   let s = session()
-  s = reduce(s, { type: 'edit', key: 'accent', value: 'plum' })
-  s = reduce(s, { type: 'edit', key: 'type', value: 115 })
+  s = reduce(s, { type: 'edit', key: 'accentL', value: '#8A3A78' })
+  s = reduce(s, { type: 'edit', key: 'bodySize', value: 115 })
   const edits = s.edits
   s = reduce(s, { type: 'compare' })
-  assert.equal(s.comparing, true)
   assert.deepEqual(shown(s), DEFAULTS)
-  assert.equal(reduce(s, { type: 'edit', key: 'accent', value: 'moss' }), s, 'edits are frozen while comparing')
+  assert.equal(reduce(s, { type: 'edit', key: 'accentL', value: '#4A6A26' }), s, 'edits are frozen while comparing')
+  s = reduce(s, { type: 'view', view: 'inbox' })
+  assert.equal(s.view, 'inbox', 'changing the page keeps the comparison and the edits')
   s = reduce(s, { type: 'compare' })
   assert.deepEqual(shown(s), edits)
-  assert.deepEqual(shown(s), { ...DEFAULTS, accent: 'plum', type: 115 })
-  s = reduce(s, { type: 'edit', key: 'accent', value: 'not-a-colour' })
-  assert.equal(s.edits.accent, 'plum')
+  s = reduce(s, { type: 'edit', key: 'accentL', value: 'not-a-colour' })
+  assert.equal(s.edits.accentL, '#8A3A78')
+  assert.equal(reduce(s, { type: 'view', view: 'nowhere' }), s)
 })
 
-test('a shared design is the starting point; reset restores defaults', () => {
-  const opened = open(encode(variation), memory())
-  assert.deepEqual(opened.start, variation)
-  assert.deepEqual(opened.edits, variation)
-  let s = reduce(opened, { type: 'edit', key: 'accent', value: 'ochre' })
-  s = reduce(s, { type: 'compare', on: true })
-  assert.deepEqual(shown(s), variation)
+test('reset one setting, one group or everything; bulk resets can be undone', () => {
+  let s = session(variation)
+  s = reduce(s, { type: 'reset', key: 'radius' })
+  assert.equal(s.edits.radius, DEFAULTS.radius)
+  assert.equal(s.edits.stroke, variation.stroke)
+  assert.equal(s.undo, null, 'a single reset is its own undo')
+  s = reduce(s, { type: 'reset', group: 'field' })
+  for (const k of keysIn('field')) assert.equal(s.edits[k], DEFAULTS[k], k)
+  assert.equal(s.edits.measure, variation.measure)
+  s = reduce(s, { type: 'undo' })
+  assert.equal(s.edits.texture, 'dots')
+  assert.equal(s.edits.radius, DEFAULTS.radius)
   s = reduce(s, { type: 'reset' })
-  assert.equal(s.comparing, false)
   assert.deepEqual(s.edits, DEFAULTS)
-  assert.deepEqual(s.start, variation, 'the starting point survives reset')
+  assert.deepEqual(s.start, normalize(variation), 'the starting point survives reset')
+  s = reduce(s, { type: 'undo' })
+  assert.equal(s.edits.texture, 'dots')
+  assert.equal(reduce(s, { type: 'reset', key: 'nope' }), s)
 })
 
-test('edits persist across reloads, and a shared link wins over saved edits', () => {
+test('edits, the starting point and the view persist; a shared link wins over saved edits', () => {
   const storage = memory()
-  let s = reduce(session(), { type: 'edit', key: 'shape', value: 'soft' })
+  let s = reduce(session(), { type: 'edit', key: 'radius', value: 6 })
+  s = reduce(s, { type: 'view', view: 'settings' })
   s = reduce(s, { type: 'compare', on: true })
   save(storage, s)
+  const raw = storage.data.get(STORE_KEY)
+  assert.doesNotMatch(raw, /comparing|undo/)
   const reloaded = load(storage)
-  assert.deepEqual(reloaded.edits, { ...DEFAULTS, shape: 'soft' })
+  assert.deepEqual(reloaded.edits, normalize({ radius: 6 }))
   assert.deepEqual(reloaded.start, DEFAULTS)
+  assert.equal(reloaded.view, 'settings')
   assert.equal(reloaded.comparing, false)
-  assert.deepEqual(open('#kit', storage).edits, { ...DEFAULTS, shape: 'soft' })
-  assert.deepEqual(open('#kit?accent=moss', storage).edits, { ...DEFAULTS, accent: 'moss' })
-  assert.doesNotMatch(storage.data.get(STORE_KEY), /comparing/)
+  assert.deepEqual(open('#kit', storage).edits, normalize({ radius: 6 }))
+  assert.equal(open('#kit?v=2&view=guide', storage).view, 'guide', 'a view-only link keeps saved edits')
+  assert.deepEqual(open('#kit?v=2&view=guide', storage).edits, normalize({ radius: 6 }))
+  assert.deepEqual(open('#kit?v=2&radius=20', storage).edits, normalize({ radius: 20 }))
+})
+
+test('a session saved by the first preview migrates instead of being dropped', () => {
+  const storage = memory({ [STORE_KEY]: JSON.stringify({ start: { accent: 'vermilion', type: 100 }, edits: { accent: 'plum', type: 110, texture: 'dots', pointer: 'still' } }) })
+  const s = load(storage)
+  assert.equal(s.edits.accentL, ACCENTS.plum.light)
+  assert.deepEqual([s.edits.bodySize, s.edits.texture, s.edits.lens, s.edits.ripple], [110, 'dots', 0, 0])
+  assert.deepEqual(s.start, DEFAULTS)
 })
 
 test('corrupt, hostile or blocked storage falls back to defaults', () => {
-  for (const raw of ['{', 'null', '42', '"x"', JSON.stringify({ edits: { accent: 'nope', type: 'x' } })]) {
+  for (const raw of ['{', 'null', '42', '"x"', '[]', JSON.stringify({ edits: { accentL: 'nope', radius: 'x' } })]) {
     assert.deepEqual(load(memory({ [STORE_KEY]: raw })).edits, DEFAULTS, raw)
   }
   const blocked = { getItem() { throw new DOMException('no', 'SecurityError') }, setItem() { throw new DOMException('no', 'QuotaExceededError') } }

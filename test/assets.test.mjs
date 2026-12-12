@@ -178,13 +178,13 @@ test('keyboard focus uses the real segment labels and their contrasting selected
   assert.match(rules['.mb .mb-segment > button:focus-visible'], /outline-offset: -2px;/)
 })
 
-test('the playground preloads both marks and its first faces', () => {
+test('the playground preloads both marks without unused font preloads', () => {
   const html = read('kit/index.html')
   const documentHead = html.slice(0, html.indexOf('</head>'))
   for (const asset of ['mark.svg', 'mark-dark.svg']) {
     assert.ok(documentHead.includes(`<link rel="preload" href="src/${asset}" as="image" type="image/svg+xml">`))
   }
-  assert.ok(documentHead.includes('<link rel="preload" href="src/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>'))
+  assert.doesNotMatch(documentHead, /<link\b[^>]*rel="preload"[^>]*as="font"/i)
 })
 
 test('package exports resolve without installs, build steps or dependencies', () => {

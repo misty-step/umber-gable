@@ -426,11 +426,13 @@ function meter(key, d) {
 // ---- Rendering --------------------------------------------------------------------
 const dock = $('#dock')
 const float = el('div', 'kit-float')
+float.hidden = true
 document.body.append(float)
 let panelOpen = true
 function setPanel(openIt, focus = false) {
   panelOpen = openIt
   kit.dataset.panel = openIt ? 'open' : 'hidden'
+  float.hidden = openIt
   const toggle = $('#toggle')
   toggle.setAttribute('aria-expanded', String(openIt))
   toggle.setAttribute('aria-label', openIt ? 'Hide controls' : 'Show controls')

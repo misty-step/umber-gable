@@ -48,6 +48,7 @@ body { margin: 0; overflow: hidden; }
 .kit[data-panel='hidden'] .kit-panel {
   transform: translateX(100%);
   visibility: hidden;
+  pointer-events: none;
   transition: transform 240ms var(--mb-ease-drawer), visibility 0s 240ms;
 }
 /* With the panel hidden, the dock floats over the page, mid-right on desktop. */
@@ -593,7 +594,7 @@ legend.kc-top + * { clear: both; }
   .ms-ship b { grid-column: 1; }
   .ms-ship span { grid-area: 2 / 1; }
   .ms-ship svg { grid-area: 1 / 2 / 3; }
-  .ms-door { min-block-size: 184px; }
+  .ms .ms-door { min-block-size: 184px; }
   .ms-door strong { font-size: calc(30px * var(--k-display)); }
   .ms-cta-row { flex-direction: column; align-items: stretch; gap: 14px; }
   .ms-note { text-align: center; }
@@ -956,7 +957,9 @@ legend.kc-top + * { clear: both; }
 
 /* ---- Phones: the panel becomes a sheet under the page ------------------- */
 @media (max-width: 760px) {
+  body { --dock-h: 52px; }
   .kit-stage { inset: 0 0 var(--sheet-h) 0; }
+  .kit[data-panel='hidden'] .kit-stage { inset: 0 0 var(--dock-h) 0; }
   .kit-panel {
     inset: auto 0 0 0;
     inline-size: auto;
@@ -972,10 +975,26 @@ legend.kc-top + * { clear: both; }
   .kp-tabs { margin: 0 8px; }
   .kp-note { min-block-size: 32px; padding: 0 16px; }
   .kp-body { padding: 0 16px 20px; }
-  .kit-float { inset: auto 12px 12px auto; translate: none; }
-  .kit-float .kp-dock { flex-direction: row; }
+  .kit-float {
+    inset: auto 0 0 0;
+    translate: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    block-size: var(--dock-h);
+    padding: 0 12px;
+    background: var(--mb-surface);
+    border-block-start: 1px solid var(--mb-line);
+  }
+  .kit-float .kp-dock {
+    flex-direction: row;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
   .kit-toast { inset-block-end: calc(var(--sheet-h) + 12px); }
-  .kit[data-panel='hidden'] .kit-toast { inset-block-end: 76px; }
+  .kit[data-panel='hidden'] .kit-toast { inset-block-end: calc(var(--dock-h) + 12px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .kit-panel, .kit[data-panel='hidden'] .kit-panel { transition: none; }

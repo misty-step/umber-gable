@@ -269,9 +269,9 @@ if (want('state')) {
   await t.ev(`document.getElementById('theme').click(); document.getElementById('theme').click()`)
   await t.send('Page.reload')
   await waitFor(() => t.ev(`document.readyState === 'complete' && !!document.querySelector('.kp-view')`), 'reload')
-  await sleep(400)
-  const reloaded = await t.ev(`({ link: document.querySelector('.kp-link-out').value, theme: document.documentElement.dataset.mbTheme, view: document.getElementById('stage').dataset.view })`)
-  check('reload keeps the design, the page and the explicit Dark theme', reloaded.link === edited && reloaded.theme === 'dark' && reloaded.view === 'spellbook', JSON.stringify(reloaded))
+  await sleep(3400)
+  const reloaded = await t.ev(`(async () => { await document.fonts.ready; return { link: document.querySelector('.kp-link-out').value, theme: document.documentElement.dataset.mbTheme, view: document.getElementById('stage').dataset.view, fonts: [...document.fonts].filter((f) => f.status === 'loaded').length } })()`)
+  check('reload keeps the design, the page, the explicit Dark theme and all seven local faces', reloaded.link === edited && reloaded.theme === 'dark' && reloaded.view === 'spellbook' && reloaded.fonts === 7, JSON.stringify(reloaded))
   await t.ev(`document.getElementById('theme').click()`)
   const bg = () => t.ev(`getComputedStyle(document.documentElement).backgroundColor`)
   await t.media(false, false)
@@ -328,6 +328,85 @@ if (want('fit')) {
       }
     }
   }
+  for (const dark of [false, true]) {
+    const label = dark ? 'Dark' : 'Light'
+    const m = await tab(`fit-mobile-hidden-${dark ? 'dark' : 'light'}`, { w: 390, h: 844, dark })
+    await m.open()
+    await m.click('#toggle')
+    await sleep(350)
+    const hit = await m.ev(`(() => {
+      const stage = document.getElementById('stage')
+      const door = document.querySelector('.ms-door')
+      const arrow = document.querySelector('.ms-door .ms-go i')
+      const fl = document.querySelector('.kit-float')
+      const ab = arrow.getBoundingClientRect()
+      const top = document.elementFromPoint(ab.left + ab.width / 2, ab.top + ab.height / 2)
+      return {
+        scrollTop: stage.scrollTop,
+        disjoint: stage.getBoundingClientRect().bottom <= fl.getBoundingClientRect().top + 0.5,
+        hitsDoor: Boolean(top && door.contains(top)),
+        hitsFloat: Boolean(top && fl.contains(top)),
+        arrowCenter: [Math.round(ab.left + ab.width / 2), Math.round(ab.top + ab.height / 2)],
+        floatBottom: Math.round(fl.getBoundingClientRect().bottom),
+      }
+    })()`)
+    await m.click('.ms-door .ms-go i')
+    await sleep(300)
+    const nav = await m.ev(`({ view: document.getElementById('stage').dataset.view, panel: document.getElementById('kit').dataset.panel })`)
+    check(`fit 390x844 ${label} Studio controls-hidden: arrow unobstructed and opens Advisory`, hit.scrollTop === 0 && hit.disjoint && hit.hitsDoor && !hit.hitsFloat && nav.view === 'advisory' && nav.panel === 'hidden', JSON.stringify({ hit, nav }))
+    const advFit = await m.ev(fitScan)
+    await m.click('.ms-rung[data-rung="Build Sprint"]')
+    const advAction = await m.ev(`(() => {
+      const req = document.getElementById('request')
+      req.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const b = req.getBoundingClientRect()
+      const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+      const fl = document.querySelector('.kit-float')
+      return {
+        label: document.getElementById('request-label').textContent,
+        hitsRequest: Boolean(top && req.contains(top)),
+        hitsFloat: Boolean(top && fl.contains(top)),
+      }
+    })()`)
+    await m.click('#toggle')
+    await sleep(350)
+    const reopened = await m.ev(`({ panel: document.getElementById('kit').dataset.panel, view: document.getElementById('stage').dataset.view })`)
+    check(`fit 390x844 ${label} mobile Advisory controls-hidden: rung, CTA and Show controls work with 0px overflow`, advFit.overflow <= 0 && advFit.small.length === 0 && advAction.label === 'Request a Build Sprint' && advAction.hitsRequest && !advAction.hitsFloat && reopened.panel === 'open' && reopened.view === 'advisory', JSON.stringify({ advFit, advAction, reopened }))
+  }
+  const ph = await tab('fit-phone-heights', { w: 390, h: 667 })
+  await ph.open()
+  await ph.click('#toggle')
+  await sleep(300)
+  for (const h of [667, 740, 844, 915]) {
+    await ph.size(390, h)
+    await sleep(150)
+    const studio = await ph.ev(`(() => {
+      const stage = document.getElementById('stage')
+      stage.scrollTop = 0
+      const arrow = document.querySelector('.ms-door .ms-go i')
+      if (arrow.getBoundingClientRect().bottom > stage.getBoundingClientRect().bottom) arrow.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const ab = arrow.getBoundingClientRect()
+      const fl = document.querySelector('.kit-float').getBoundingClientRect()
+      const top = document.elementFromPoint(ab.left + ab.width / 2, ab.top + ab.height / 2)
+      return {
+        disjoint: stage.getBoundingClientRect().bottom <= fl.top + 0.5,
+        hitsDoor: Boolean(top && document.querySelector('.ms-door').contains(top)),
+        overflow: Math.max(document.documentElement.scrollWidth - innerWidth, stage.scrollWidth - stage.clientWidth),
+      }
+    })()`)
+    const scan = await ph.ev(fitScan)
+    check(`fit 390x${h} controls-hidden Studio: 0px overflow, 44px targets, arrow unobstructed`, studio.disjoint && studio.hitsDoor && studio.overflow <= 0 && scan.overflow <= 0 && scan.small.length === 0, JSON.stringify({ studio, small: scan.small }))
+  }
+  const dt = await tab('fit-desktop-hidden', { w: 1280, h: 900 })
+  await dt.open()
+  await dt.click('#toggle')
+  await sleep(300)
+  const desk = await dt.ev(`(() => {
+    const s = document.getElementById('stage').getBoundingClientRect()
+    const f = document.querySelector('.kit-float').getBoundingClientRect()
+    return { stageW: Math.round(s.width), stageH: Math.round(s.height), floatW: Math.round(f.width), floatRight: Math.round(f.right), floatMidY: Math.round(f.top + f.height / 2) }
+  })()`)
+  check('fit 1280x900 desktop controls-hidden keeps full stage and mid-right float', desk.stageW === 1280 && desk.stageH === 900 && desk.floatW < 100 && desk.floatRight >= 1260 && Math.abs(desk.floatMidY - 450) < 20, JSON.stringify(desk))
   const t = await tab('fit-extreme', { w: 390, h: 844 })
   await t.open()
   for (const [k, v] of Object.entries({ displaySize: 160, bodySize: 160, metaSize: 160, gap: 200, margin: 200, pad: 48, size: 60, row: 72, displayTracking: 40, bodyTracking: 40, metaTracking: 80 })) await t.set(k, v)

@@ -82,6 +82,7 @@ body {
 /* Spellbook: the question carries the composition. */
 .kit-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mb-space-5); }
 .kit-question {
+  margin: 0;
   font: 400 calc(clamp(2.25rem, 4.4vw, 3.5rem) * var(--mb-type-scale))/var(--mb-display-leading) var(--mb-display);
   letter-spacing: var(--mb-display-tracking);
   text-wrap: balance;
@@ -96,6 +97,8 @@ body {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-ink) 30%, transparent);
 }
 .kit-searchbox:focus-within { box-shadow: inset 0 0 0 2px var(--mb-accent); }
+/* The pill outline is the focus ring; the input inside draws none of its own. */
+.mb .kit-searchbox input:focus-visible { outline: none; }
 .kit-searchbox > svg { inline-size: 18px; block-size: 18px; flex: none; color: var(--mb-muted); }
 .kit-searchbox input {
   flex: 1;
@@ -172,7 +175,7 @@ body {
   padding: var(--mb-space-6) 0 var(--mb-space-2);
 }
 .kit-empty p { margin: 0; font: 400 calc(1.75rem * var(--mb-type-scale))/1.1 var(--mb-display); }
-.kit-empty q { color: var(--mb-accent); }
+.kit-empty q { color: var(--mb-accent-text); }
 
 /* Overmind: an operator's inbox, tighter and aligned. */
 .inbox { padding: var(--mb-space-6); }
@@ -199,7 +202,7 @@ body {
 .inbox-time { font-size: .8125rem; color: var(--mb-muted); font-variant-numeric: tabular-nums; }
 .inbox-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--mb-muted); }
 .inbox-status svg { inline-size: 14px; block-size: 14px; flex: none; }
-.inbox-row:is([data-status='review'], [data-status='failed']) .inbox-status { color: var(--mb-accent); }
+.inbox-row:is([data-status='review'], [data-status='failed']) .inbox-status { color: var(--mb-accent-text); }
 .inbox-row[data-status='passed'] .inbox-status { color: var(--mb-ink); }
 .inbox-text { display: grid; min-inline-size: 0; }
 .inbox-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

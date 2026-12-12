@@ -3,6 +3,7 @@ import { runSprings, snapSpring, spring, stepSpring } from './src/springs.mjs'
 import { createTheme } from './src/theme.mjs'
 import { ACCENTS, SCHEMA, SPRINGS, css, encode, exportJSON, open, reduce, save, shown } from './design.mjs'
 import { SKILLS, highlight, search } from './skills.mjs'
+import { STATUS, counts, inbox, reduceInbox, visible } from './inbox.mjs'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)]
@@ -19,6 +20,26 @@ const icon = (id) => {
   return svg
 }
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
+// Paint a value every frame without style attributes: a paused animation with
+// two identical keyframes holds exactly that frame. (A single keyframe is
+// interpolated from the underlying value, so paused at time 0 it never shows.)
+function pin(node) {
+  let anim
+  return {
+    set(frame) {
+      if (anim) anim.effect.setKeyframes([frame, frame])
+      else {
+        anim = node.animate([frame, frame], { duration: 1000, fill: 'both' })
+        anim.pause()
+        anim.currentTime = 0
+      }
+    },
+    clear() {
+      anim?.cancel()
+      anim = undefined
+    },
+  }
+}
 const storage = (() => { try { return localStorage } catch { return undefined } })()
 
 // ---- Design state -------------------------------------------------------
@@ -133,6 +154,9 @@ function render() {
   $('#showing').hidden = !state.comparing
   $('#export-css').textContent = css(state.edits)
   fieldBox.dataset.mbTexture = design.texture
+  // Vermilion keeps the source field; other accents recolor its dots in both themes.
+  if (design.accent === 'vermilion') field?.setAccent()
+  else field?.setAccent(ACCENTS[design.accent].light, ACCENTS[design.accent].dark)
   field?.pause(design.texture !== 'halftone')
   if (design.pointer === 'still' || off) { field?.leave(); lensOff() }
   placeSegment(true)
@@ -166,18 +190,17 @@ const panels = tabs.map((tab) => $(`#${tab.getAttribute('aria-controls')}`))
 const overlay = $('.mb-segment-ink')
 const left = spring(420, 36)
 const right = spring(420, 36)
-let segment
+const segment = pin(overlay)
 let selected = 0
 const clip = () => `inset(0 ${Math.max(0, right.x)}px 0 ${Math.max(0, left.x)}px round ${getComputedStyle(overlay).borderTopLeftRadius})`
 function paintSegment(dt) {
   const a = stepSpring(left, dt)
   const b = stepSpring(right, dt)
   if (a && b) {
-    segment?.cancel()
-    segment = undefined
+    segment.clear()
     return true
   }
-  segment?.effect.setKeyframes([{ clipPath: clip() }])
+  segment.set({ clipPath: clip() })
   return false
 }
 function tune(s, k, zeta) {
@@ -190,9 +213,7 @@ function placeSegment(snap) {
   if (snap || motion.matches) {
     snapSpring(left, to)
     snapSpring(right, width - to)
-    segment?.cancel()
-    segment = overlay.animate([{ clipPath: clip() }], { duration: 1, fill: 'both' })
-    segment.pause()
+    segment.clear()
     return
   }
   const { leadingK, trailingK, dampingRatio } = SPRINGS[shown(state).spring]
@@ -201,9 +222,7 @@ function placeSegment(snap) {
   tune(right, movingRight ? leadingK : trailingK, dampingRatio)
   left.t = to
   right.t = width - to
-  segment?.cancel()
-  segment = overlay.animate([{ clipPath: clip() }], { duration: 1, fill: 'both' })
-  segment.pause()
+  segment.set({ clipPath: clip() })
   runSprings(paintSegment)
 }
 function selectTab(index, focus = false) {
@@ -315,31 +334,20 @@ $('#clear').addEventListener('click', () => {
 runSearch('')
 
 // ---- Overmind inbox ------------------------------------------------------
-const STATUS = {
-  review: { label: 'Needs review', action: 'Approve', next: 'passed' },
-  failed: { label: 'Failed', action: 'Retry', next: 'running' },
-  running: { label: 'Running', action: 'Approve', next: null },
-  passed: { label: 'Passed', action: 'Archive', next: 'archived' },
-}
-let runs = [
-  { time: '09:42', title: 'Tune Manaburn in a live playground', repo: 'misty-step/manaburn', status: 'review' },
-  { time: '09:18', title: 'Rank Scry results by recency', repo: 'misty-step/scry', status: 'running' },
-  { time: '08:57', title: 'Rotate preview credentials', repo: 'misty-step/overmind', status: 'failed' },
-  { time: '08:31', title: 'Bespoke 404 for mistystep.io', repo: 'misty-step/misty-step', status: 'review' },
-  { time: '07:50', title: 'Paginate archived traces', repo: 'misty-step/overmind', status: 'passed' },
-  { time: '07:06', title: 'Expire stale Spellbook additions', repo: 'misty-step/spellbook', status: 'passed' },
-]
 const rows = $('#rows')
 const inboxEmpty = $('#inbox-empty')
 const inboxFilter = $('.inbox-filter')
+const filterRadios = $$('input[name=inbox]', inboxFilter)
 const live = $('#inbox-live')
-const mine = (run) => run.status === 'review' || run.status === 'failed'
+let box = inbox()
 function renderInbox(focusIndex) {
-  const filter = inboxFilter.elements.inbox.value
-  const visible = runs.filter((run) => run.status !== 'archived' && (filter === 'all' || mine(run)))
-  $('#mine-count').textContent = runs.filter(mine).length
-  $('#all-count').textContent = runs.filter((run) => run.status !== 'archived').length
-  rows.replaceChildren(...visible.map((run) => {
+  // The radios mirror state and never carry it (fieldset.elements is not a RadioNodeList).
+  for (const radio of filterRadios) radio.checked = radio.value === box.filter
+  const shownRuns = visible(box)
+  const n = counts(box)
+  $('#mine-count').textContent = n.mine
+  $('#all-count').textContent = n.all
+  rows.replaceChildren(...shownRuns.map((run, index) => {
     const s = STATUS[run.status]
     const li = el('li', 'inbox-row')
     li.dataset.status = run.status
@@ -354,25 +362,28 @@ function renderInbox(focusIndex) {
     action.disabled = !s.next
     action.setAttribute('aria-label', `${s.action}: ${run.title}`)
     action.addEventListener('click', () => {
-      const index = visible.indexOf(run)
-      run.status = s.next
-      live.textContent = `${run.title}: ${run.status === 'archived' ? 'archived' : STATUS[run.status].label}`
+      box = reduceInbox(box, { type: 'act', id: run.id })
+      const now = box.runs.find((r) => r.id === run.id).status
+      live.textContent = `${run.title}: ${now === 'archived' ? 'archived' : STATUS[now].label}`
       renderInbox(index)
     })
     li.append(time, status, text, action)
     return li
   }))
-  inboxEmpty.hidden = visible.length > 0
-  rows.hidden = visible.length === 0
+  inboxEmpty.hidden = shownRuns.length > 0
+  rows.hidden = shownRuns.length === 0
   if (focusIndex != null) {
     const buttons = $$('.inbox-action:not(:disabled)', rows)
-    ;(buttons[Math.min(focusIndex, buttons.length - 1)] ?? (inboxEmpty.hidden ? tabs[1] : $('#show-all'))).focus()
+    ;(buttons[Math.min(focusIndex, buttons.length - 1)] ?? (inboxEmpty.hidden ? $('input[name=inbox]:checked', inboxFilter) : $('#show-all'))).focus()
   }
   field?.measureCalm(false)
 }
-inboxFilter.addEventListener('change', () => renderInbox())
+inboxFilter.addEventListener('change', (event) => {
+  box = reduceInbox(box, { type: 'filter', filter: event.target.value })
+  renderInbox()
+})
 $('#show-all').addEventListener('click', () => {
-  inboxFilter.elements.inbox.value = 'all'
+  box = reduceInbox(box, { type: 'filter', filter: 'all' })
   renderInbox(0)
 })
 renderInbox()
@@ -383,7 +394,7 @@ field = mountField(fieldBox, $('canvas', fieldBox), theme.resolved, () => panels
 const lens = $('.kit-lens')
 const lx = spring(90, 17)
 const ly = spring(90, 17)
-let lensAnim
+const lensPin = pin(lens)
 let lensShown = false
 function lensOff() {
   lensShown = false
@@ -392,7 +403,7 @@ function lensOff() {
 function paintLens(dt) {
   const a = stepSpring(lx, dt)
   const b = stepSpring(ly, dt)
-  lensAnim?.effect.setKeyframes([{ transform: `translate(${lx.x}px, ${ly.x}px)` }])
+  lensPin.set({ transform: `translate(${lx.x}px, ${ly.x}px)` })
   return a && b
 }
 function cssPointer(x, y) {
@@ -405,8 +416,7 @@ function cssPointer(x, y) {
   }
   lx.t = x
   ly.t = y
-  lensAnim ??= lens.animate([{ transform: `translate(${x}px, ${y}px)` }], { duration: 1, fill: 'both' })
-  lensAnim.pause()
+  lensPin.set({ transform: `translate(${lx.x}px, ${ly.x}px)` })
   lensShown = true
   lens.classList.add('on')
   runSprings(paintLens)

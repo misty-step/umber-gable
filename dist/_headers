@@ -4,6 +4,8 @@
   Referrer-Policy: no-referrer
 /design.mjs
   Content-Type: text/javascript; charset=utf-8
+/inbox.mjs
+  Content-Type: text/javascript; charset=utf-8
 /kit.mjs
   Content-Type: text/javascript; charset=utf-8
 /skills.mjs

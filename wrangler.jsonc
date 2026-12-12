@@ -1,0 +1,10 @@
+// `npx wrangler deploy` serves dist/ as static assets: _headers carries the
+// CSP and .mjs type, and unknown routes get the bespoke 404 page.
+{
+  "name": "manaburn",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

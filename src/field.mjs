@@ -20,8 +20,9 @@ precision highp float;precision highp int;
 out vec4 o;
 uniform vec2 uRes;uniform float uT,uAsp,uBase,uPres,uE,uNS,uNA;uniform vec2 uPtr;
 uniform vec4 uW0,uW1,uCalm;uniform vec4 uRip[4];
-const vec3 BG0=vec3(236.,231.,219.)/255.,INK0=vec3(27.,26.,22.)/255.,AC0=vec3(210.,63.,30.)/255.;
-const vec3 BG1=vec3(14.,17.,21.)/255.,INK1=vec3(.56,.60,.65),AC1=vec3(126.,162.,255.)/255.;
+const vec3 BG0=vec3(236.,231.,219.)/255.,INK0=vec3(27.,26.,22.)/255.;
+const vec3 BG1=vec3(14.,17.,21.)/255.,INK1=vec3(.56,.60,.65);
+uniform vec3 AC0,AC1;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 uniform sampler2D uN;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture(uN,(i+f+.5)/256.).r;}
@@ -105,9 +106,14 @@ const UNIFORMS = [
   'uCalm',
   'uRip',
   'uN',
+  'AC0',
+  'AC1',
 ]
 
 const WAVE_MS = 1050
+// Vermilion dots on paper, slate-blue on the contour field: the source colors.
+const SOURCE_ACCENT = ['#D23F1E', '#7EA2FF']
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
 
 /**
  * Mount the field on `canvas` inside the fixed `box`. `calmBox` returns the
@@ -136,6 +142,7 @@ export function mountField(
     cssW: 0,
     cssH: 0,
     boost: 0,
+    accent: SOURCE_ACCENT.map(rgb),
   }
   let raf = 0
   let last = 0
@@ -395,6 +402,8 @@ export function mountField(
     g.uniform4fv(U.uW0, waveU(0))
     g.uniform4fv(U.uW1, waveU(1))
     g.uniform4fv(U.uCalm, st.calm)
+    g.uniform3fv(U.AC0, st.accent[0])
+    g.uniform3fv(U.AC1, st.accent[1])
     const now = performance.now()
     R.fill(0)
     st.rip.forEach((r, i) => {
@@ -487,6 +496,11 @@ export function mountField(
 
   return {
     setTheme,
+    /** Accent dots on paper and on slate as '#RRGGBB'; no arguments restores the source colors. */
+    setAccent(light = SOURCE_ACCENT[0], dark = SOURCE_ACCENT[1]) {
+      st.accent = [rgb(light), rgb(dark)]
+      kick()
+    },
     poke,
     pointer,
     leave,

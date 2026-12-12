@@ -64,6 +64,8 @@
   --mb-muted: light-dark(#5E5A4F, #9AA2AB);
   --mb-line: light-dark(#1B1A1626, #ECE8DE1F);
   --mb-accent: light-dark(#D23F1E, #E85B3A);
+  /* The accent for small text: 4.5:1 on paper and slate. --mb-accent is for marks, rules and large type. */
+  --mb-accent-text: light-dark(#BB381B, #E85B3A);
   --mb-accent-secondary: light-dark(#D23F1E, #7EA2FF);
   --mb-cta-bg: light-dark(#1B1A16, #ECE8DE);
   --mb-cta-fg: light-dark(#F3EFE5, #0E1115);

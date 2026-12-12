@@ -4,20 +4,22 @@
  * variation is compared with its starting point. Pure; no DOM.
  */
 
+// `light`/`dark` are the accent for marks, rules, focus and large display type
+// (>= 3:1); `text` is the same hue for small text (>= 4.5:1 on paper and slate).
 export const ACCENTS = Object.freeze({
-  vermilion: { label: 'Vermilion', light: '#D23F1E', dark: '#E85B3A' },
-  ultramarine: { label: 'Ultramarine', light: '#2F4FC4', dark: '#7EA2FF' },
-  moss: { label: 'Moss', light: '#4A6A26', dark: '#9CBF6A' },
-  ochre: { label: 'Ochre', light: '#946500', dark: '#E0A93B' },
-  plum: { label: 'Plum', light: '#8A3A78', dark: '#D98CC6' },
+  vermilion: { label: 'Vermilion', light: '#D23F1E', dark: '#E85B3A', text: ['#BB381B', '#E85B3A'] },
+  ultramarine: { label: 'Ultramarine', light: '#2F4FC4', dark: '#7EA2FF', text: ['#2F4FC4', '#7EA2FF'] },
+  moss: { label: 'Moss', light: '#4A6A26', dark: '#9CBF6A', text: ['#4A6A26', '#9CBF6A'] },
+  ochre: { label: 'Ochre', light: '#946500', dark: '#E0A93B', text: ['#8A5E00', '#E0A93B'] },
+  plum: { label: 'Plum', light: '#8A3A78', dark: '#D98CC6', text: ['#8A3A78', '#D98CC6'] },
 })
 const DENSITY = { compact: 0.75, regular: 1, airy: 1.3 }
 const SHAPES = { pill: ['9999px', '16px'], soft: ['12px', '12px'], square: ['4px', '6px'] }
 const PRESS = { soft: 0.985, firm: 0.97, deep: 0.93 }
 export const SPRINGS = Object.freeze({
-  calm: { leadingK: 170, trailingK: 120, dampingRatio: 1 },
+  calm: { leadingK: 90, trailingK: 60, dampingRatio: 1 },
   lively: { leadingK: 520, trailingK: 260, dampingRatio: 0.78 },
-  bouncy: { leadingK: 420, trailingK: 300, dampingRatio: 0.42 },
+  bouncy: { leadingK: 300, trailingK: 220, dampingRatio: 0.3 },
 })
 const SPACE = [1, 2, 3, 4, 5, 6, 8, 12]
 
@@ -90,6 +92,7 @@ export function css(design, selector = ':root') {
   const [pill, card] = SHAPES[design.shape]
   const lines = [
     `--mb-accent: light-dark(${accent.light}, ${accent.dark});`,
+    `--mb-accent-text: light-dark(${accent.text[0]}, ${accent.text[1]});`,
     `--mb-type-scale: ${design.type / 100};`,
     ...SPACE.map((n) => `--mb-space-${n}: ${Math.round(n * 4 * m)}px;`),
     `--mb-pill-radius: ${pill};`,

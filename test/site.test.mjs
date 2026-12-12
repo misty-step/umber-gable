@@ -23,7 +23,7 @@ test('the site publishes only public showcase assets with the strict CSP', () =>
   const dist = join(root, 'dist')
   const files = list(dist)
   assert.ok(files.includes('index.html') && files.includes('404.html'))
-  for (const file of files) assert.match(file, /^(?:_headers|404\.(?:html|css)|index\.html|kit\.(?:css|mjs)|design\.mjs|skills\.mjs|src\/.+)$/, file)
+  for (const file of files) assert.match(file, /^(?:_headers|404\.(?:html|css)|index\.html|kit\.(?:css|mjs)|design\.mjs|skills\.mjs|inbox\.mjs|src\/.+)$/, file)
   assert.ok(!files.some((f) => /^(?:test|intent|scripts|node_modules)\/|\.test\.|package\.json|AGENTS|README/.test(f)))
   const headers = readFileSync(join(dist, '_headers'), 'utf8')
   assert.ok(headers.startsWith(`/*\n  Content-Security-Policy: ${CSP}\n`))
@@ -32,6 +32,9 @@ test('the site publishes only public showcase assets with the strict CSP', () =>
   for (const module of files.filter((f) => f.endsWith('.mjs'))) {
     assert.ok(headers.includes(`/${module}\n  Content-Type: text/javascript; charset=utf-8`), module)
   }
+  // `npx wrangler deploy` serves exactly this directory, with the bespoke 404.
+  const wrangler = JSON.parse(readFileSync(join(root, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''))
+  assert.deepEqual(wrangler.assets, { directory: './dist', not_found_handling: '404-page' })
   const index = readFileSync(join(dist, 'index.html'), 'utf8')
   assert.ok(index.includes('id="kit"'), 'the site root reaches the playground at /#kit')
 })

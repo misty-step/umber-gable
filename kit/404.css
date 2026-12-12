@@ -1,0 +1,19 @@
+body { margin: 0; }
+.lost {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 20px;
+  min-block-size: 100dvh;
+  max-inline-size: 760px;
+  margin-inline: auto;
+  padding: 24px;
+}
+.lost p { margin: 0; color: var(--mb-muted); }
+.mark-dark { display: none; }
+:root[data-mb-theme='dark'] .mark-light { display: none; }
+:root[data-mb-theme='dark'] .mark-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mb-theme='light']) .mark-light { display: none; }
+  :root:not([data-mb-theme='light']) .mark-dark { display: block; }
+}

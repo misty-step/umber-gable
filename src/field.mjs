@@ -1,7 +1,7 @@
 import { snapSpring, spring, stepSpring } from './springs.mjs'
 
 /**
- * The Umber Gable dither field: one WebGL2 full-screen pass, ordered-dithered
+ * The Manaburn dither field: one WebGL2 full-screen pass, ordered-dithered
  * through an 8×8 Bayer matrix. Studio draws drifting metaballs on warm paper;
  * Advisory draws a contour map with traced circuits on slate. A door
  * transition sweeps a dithered seam from the control that was pressed, the

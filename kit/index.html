@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" class="mb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script src="src/theme-init.js"></script>
+  <title>Manaburn kit — Misty Step design system</title>
+  <meta name="description" content="Tune Manaburn, the Misty Step design system, on working examples and share the result.">
+  <link rel="icon" href="src/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="src/mark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="src/mark-dark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="src/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="src/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="src/manaburn.css">
+  <link rel="stylesheet" href="src/primitives.css">
+  <link rel="stylesheet" href="kit.css">
+  <script type="module" src="kit.mjs"></script>
+</head>
+<body>
+  <a class="mb-pill skip" href="#stage">Skip to example</a>
+  <div class="mb-field" aria-hidden="true"><canvas width="480" height="300"></canvas><span class="kit-lens"></span></div>
+  <svg class="mb-sr" aria-hidden="true" focusable="false">
+    <symbol id="i-system" viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor"/></symbol>
+    <symbol id="i-light" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.4 1.4m7.2 7.2L13 13M3 13l1.4-1.4m7.2-7.2L13 3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-dark" viewBox="0 0 16 16"><path d="M13.8 9.2A5.2 5.2 0 0 1 6.8 2.2a5.9 5.9 0 1 0 7 7Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.4 10.4 3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m5 6 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-st-review" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></symbol>
+    <symbol id="i-st-running" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 3a5 5 0 0 1 0 10Z" fill="currentColor"/></symbol>
+    <symbol id="i-st-failed" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m5.9 5.9 4.2 4.2m0-4.2-4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-st-passed" viewBox="0 0 16 16"><path d="m3.5 8.4 2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="kit-bar">
+    <a class="mb-pill mb-pill-secondary brand" href="#kit" aria-label="Manaburn kit">
+      <img class="mb-mark-image mark-light" src="src/mark.svg" width="22" height="22" alt="">
+      <img class="mb-mark-image mark-dark" src="src/mark-dark.svg" width="22" height="22" alt="">
+      <span>Manaburn</span>
+    </a>
+    <button class="mb-pill mb-pill-secondary mb-icon" id="theme" type="button" aria-label="Theme: System. Switch to Light.">
+      <svg aria-hidden="true"><use href="#i-system"/></svg>
+    </button>
+  </header>
+
+  <main class="kit" id="kit">
+    <section class="kit-stage" id="stage" tabindex="-1" aria-label="Example">
+      <div class="kit-stage-top">
+        <div class="mb-segment" role="tablist" aria-label="Example product">
+          <button id="spellbook-tab" type="button" role="tab" aria-selected="true" aria-controls="spellbook">Spellbook</button>
+          <button id="overmind-tab" type="button" role="tab" aria-selected="false" aria-controls="overmind" tabindex="-1">Overmind</button>
+          <div class="mb-segment-ink" aria-hidden="true"><span>Spellbook</span><span>Overmind</span></div>
+        </div>
+        <p class="mb-meta kit-showing" id="showing" hidden>Starting point</p>
+      </div>
+
+      <section class="mb-card kit-card spellbook" id="spellbook" role="tabpanel" aria-labelledby="spellbook-tab">
+        <form class="kit-search" id="search" role="search">
+          <label class="kit-question" for="q">What do you need <em>to do?</em></label>
+          <div class="kit-searchbox">
+            <svg aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Polish a page, verify a change…">
+            <button class="mb-pill" type="submit">Search</button>
+          </div>
+          <p class="kit-try"><span class="mb-meta">Try</span>
+            <button class="mb-pill mb-pill-secondary" type="button" data-try="motion">motion</button>
+            <button class="mb-pill mb-pill-secondary" type="button" data-try="verify live">verify live</button>
+            <button class="mb-pill mb-pill-secondary" type="button" data-try="teleport">teleport</button>
+          </p>
+        </form>
+        <p class="mb-meta kit-count" id="count" role="status"></p>
+        <ol class="kit-results" id="results"></ol>
+        <div class="kit-empty" id="empty" hidden>
+          <p>No skill matches <q id="empty-query"></q>.</p>
+          <button class="mb-pill mb-pill-secondary" type="button" id="clear">Clear search</button>
+        </div>
+      </section>
+
+      <section class="mb-card kit-card inbox" id="overmind" role="tabpanel" aria-labelledby="overmind-tab" hidden>
+        <div class="inbox-head">
+          <h2 class="mb-title">Inbox</h2>
+          <fieldset class="kit-choices inbox-filter">
+            <legend class="mb-sr">Show</legend>
+            <label><input type="radio" name="inbox" value="mine" checked><span>Needs me <b class="mb-meta" id="mine-count"></b></span></label>
+            <label><input type="radio" name="inbox" value="all"><span>All <b class="mb-meta" id="all-count"></b></span></label>
+          </fieldset>
+        </div>
+        <ol class="inbox-rows" id="rows"></ol>
+        <div class="kit-empty" id="inbox-empty" hidden>
+          <p>Nothing needs you.</p>
+          <button class="mb-pill mb-pill-secondary" type="button" id="show-all">Show all runs</button>
+        </div>
+        <p class="mb-sr" id="inbox-live" role="status"></p>
+      </section>
+    </section>
+
+    <aside class="kit-controls" aria-label="Design controls">
+      <div class="kit-actions">
+        <button class="mb-pill mb-pill-secondary" type="button" id="compare" aria-pressed="false">Compare</button>
+        <button class="mb-pill" type="button" id="share">Copy link</button>
+        <button class="mb-pill mb-pill-secondary" type="button" id="reset">Reset</button>
+      </div>
+      <p class="mb-meta kit-note" id="note" role="status"></p>
+      <input class="kit-link" id="link" type="text" readonly aria-label="Share link" hidden>
+      <form class="kit-form" id="controls">
+        <fieldset class="kit-all" id="all-controls">
+          <legend class="mb-sr">Design</legend>
+          <fieldset class="kit-group">
+            <legend>Color</legend>
+            <div class="kit-swatches" id="swatches"></div>
+          </fieldset>
+          <label class="kit-group kit-range">
+            <span>Type scale <output id="type-out" for="type"></output></span>
+            <input id="type" name="type" type="range">
+          </label>
+          <fieldset class="kit-group">
+            <legend>Density</legend>
+            <div class="kit-choices">
+              <label><input type="radio" name="density" value="compact"><span>Compact</span></label>
+              <label><input type="radio" name="density" value="regular"><span>Regular</span></label>
+              <label><input type="radio" name="density" value="airy"><span>Airy</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="kit-group">
+            <legend>Button shape</legend>
+            <div class="kit-choices">
+              <label><input type="radio" name="shape" value="pill"><span>Pill</span></label>
+              <label><input type="radio" name="shape" value="soft"><span>Soft</span></label>
+              <label><input type="radio" name="shape" value="square"><span>Square</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="kit-group">
+            <legend>Press</legend>
+            <div class="kit-choices">
+              <label><input type="radio" name="press" value="soft"><span>Soft</span></label>
+              <label><input type="radio" name="press" value="firm"><span>Firm</span></label>
+              <label><input type="radio" name="press" value="deep"><span>Deep</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="kit-group">
+            <legend>Spring</legend>
+            <div class="kit-choices">
+              <label><input type="radio" name="spring" value="calm"><span>Calm</span></label>
+              <label><input type="radio" name="spring" value="lively"><span>Lively</span></label>
+              <label><input type="radio" name="spring" value="bouncy"><span>Bouncy</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="kit-group">
+            <legend>Background</legend>
+            <div class="kit-choices">
+              <label><input type="radio" name="texture" value="halftone"><span>Halftone</span></label>
+              <label><input type="radio" name="texture" value="dots"><span>Dots</span></label>
+              <label><input type="radio" name="texture" value="hatch"><span>Hatch</span></label>
+              <label><input type="radio" name="texture" value="off"><span>Off</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="kit-group" id="pointer-group">
+            <legend>Pointer</legend>
+            <div class="kit-choices">
+              <label><input type="radio" name="pointer" value="still"><span>Still</span></label>
+              <label><input type="radio" name="pointer" value="lens"><span>Lens</span></label>
+              <label><input type="radio" name="pointer" value="ripple"><span>Ripple</span></label>
+            </div>
+          </fieldset>
+          <label class="kit-group kit-range" id="intensity-group">
+            <span>Intensity <output id="intensity-out" for="intensity"></output></span>
+            <input id="intensity" name="intensity" type="range">
+          </label>
+        </fieldset>
+      </form>
+      <details class="kit-export">
+        <summary>Export values <svg aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+        <pre class="mb-meta" id="export-css"></pre>
+        <div class="kit-export-actions">
+          <button class="mb-pill mb-pill-secondary" type="button" id="copy-css">Copy CSS</button>
+          <button class="mb-pill mb-pill-secondary" type="button" id="copy-json">Copy JSON</button>
+        </div>
+      </details>
+    </aside>
+  </main>
+</body>
+</html>

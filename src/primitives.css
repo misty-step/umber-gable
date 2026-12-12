@@ -1,18 +1,18 @@
-/* Pair with umber-gable.css. Apply .ug to the wrapper, or to <html>. */
-.ug {
-  background: var(--ug-canvas);
-  color: var(--ug-ink);
-  font: var(--ug-body-weight) 1rem/var(--ug-body-leading) var(--ug-sans);
-  font-variant-numeric: var(--ug-figures);
+/* Pair with manaburn.css. Apply .mb to the wrapper, or to <html>. */
+.mb {
+  background: var(--mb-canvas);
+  color: var(--mb-ink);
+  font: var(--mb-body-weight) calc(1rem * var(--mb-type-scale))/var(--mb-body-leading) var(--mb-sans);
+  font-variant-numeric: var(--mb-figures);
 }
-.ug *, .ug *::before, .ug *::after { box-sizing: border-box; }
-.ug a { color: inherit; }
-.ug button, .ug input { font: inherit; color: inherit; }
-.ug [hidden] { display: none !important; }
-.ug :focus-visible { outline: 2px solid var(--ug-accent); outline-offset: 3px; }
-.ug ::selection { background: var(--ug-cta-bg); color: var(--ug-cta-fg); }
+.mb *, .mb *::before, .mb *::after { box-sizing: border-box; }
+.mb a { color: inherit; }
+.mb button, .mb input { font: inherit; color: inherit; }
+.mb [hidden] { display: none !important; }
+.mb :focus-visible { outline: 2px solid var(--mb-accent); outline-offset: 3px; }
+.mb ::selection { background: var(--mb-cta-bg); color: var(--mb-cta-fg); }
 
-.ug-sr {
+.mb-sr {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -20,45 +20,68 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.ug-meta {
-  color: var(--ug-muted);
-  font: var(--ug-mono-weight) .75rem/var(--ug-mono-leading) var(--ug-mono);
-  font-variant-numeric: var(--ug-figures);
+.mb-meta {
+  color: var(--mb-muted);
+  font: var(--mb-mono-weight) calc(.75rem * var(--mb-type-scale))/var(--mb-mono-leading) var(--mb-mono);
+  font-variant-numeric: var(--mb-figures);
 }
-.ug-display {
+.mb-display {
   margin: 0;
-  color: var(--ug-ink);
-  font: var(--ug-display-weight) clamp(3rem, 6.7vw, 6.25rem)/var(--ug-display-leading) var(--ug-display);
-  letter-spacing: var(--ug-display-tracking);
+  color: var(--mb-ink);
+  font: var(--mb-display-weight) calc(clamp(3rem, 6.7vw, 6.25rem) * var(--mb-type-scale))/var(--mb-display-leading) var(--mb-display);
+  letter-spacing: var(--mb-display-tracking);
   text-wrap: balance;
 }
-.ug-display em { color: var(--ug-accent); }
-.ug-title {
+.mb-display em { color: var(--mb-accent); }
+.mb-title {
   margin: 0;
-  font: 400 clamp(1.875rem, 3vw, 2.5rem)/1 var(--ug-display);
+  font: 400 calc(clamp(1.875rem, 3vw, 2.5rem) * var(--mb-type-scale))/1 var(--mb-display);
   letter-spacing: -.012em;
 }
 
-.ug-field {
+.mb-field {
   position: fixed;
   inset: 0 0 auto;
   block-size: 100lvh;
   contain: strict;
   pointer-events: none;
-  background-color: var(--ug-canvas);
-  background-image: radial-gradient(var(--ug-line) .75px, transparent .85px);
+  background-color: var(--mb-canvas);
+}
+/* The static layer is the halftone fallback without WebGL2, and the texture
+   for the dots and hatch alternatives. data-mb-texture="off" leaves paper. */
+.mb-field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--mb-field-intensity);
+  background-image: radial-gradient(var(--mb-line) .75px, transparent .85px);
   background-size: 12px 12px;
 }
-.ug-field canvas {
+.mb-field:has(canvas.ready):not([data-mb-texture])::before,
+.mb-field[data-mb-texture='halftone']:has(canvas.ready)::before,
+.mb-field[data-mb-texture='off']::before { visibility: hidden; }
+.mb-field[data-mb-texture='dots']::before {
+  opacity: calc(.3 * var(--mb-field-intensity));
+  background-image: radial-gradient(var(--mb-ink) 1.15px, transparent 1.5px);
+  background-size: 15px 15px;
+}
+.mb-field[data-mb-texture='hatch']::before {
+  opacity: calc(.16 * var(--mb-field-intensity));
+  background-image: repeating-linear-gradient(135deg, var(--mb-ink) 0 1px, transparent 1px 9px);
+  background-size: auto;
+}
+.mb-field canvas {
+  position: relative;
   display: block;
   inline-size: 100%;
   block-size: 100%;
   image-rendering: pixelated;
   opacity: 0;
 }
-.ug-field canvas.ready { opacity: 1; }
+.mb-field canvas.ready { opacity: var(--mb-field-intensity); }
+.mb-field:is([data-mb-texture='dots'], [data-mb-texture='hatch'], [data-mb-texture='off']) canvas { visibility: hidden; }
 
-.ug-chrome {
+.mb-chrome {
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
@@ -66,157 +89,170 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   min-block-size: 72px;
-  gap: var(--ug-space-2);
-  padding-inline: var(--ug-gutter);
+  gap: var(--mb-space-2);
+  padding-inline: var(--mb-gutter);
 }
-.ug-chrome::before {
+.mb-chrome::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--ug-surface);
-  border-block-end: var(--ug-hairline);
+  background: var(--mb-surface);
+  border-block-end: var(--mb-hairline);
   opacity: 0;
-  transition: opacity var(--ug-lift-time) var(--ug-ease-out);
+  transition: opacity var(--mb-lift-time) var(--mb-ease-out);
 }
-.ug-chrome[data-scrolled]::before { opacity: 1; }
-.ug-chrome > :first-child { justify-self: start; }
-.ug-chrome > :last-child { justify-self: end; }
+.mb-chrome[data-scrolled]::before { opacity: 1; }
+.mb-chrome > :first-child { justify-self: start; }
+.mb-chrome > :last-child { justify-self: end; }
 
-.ug .ug-pill {
+.mb .mb-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-block-size: var(--ug-tap);
-  padding: 0 var(--ug-space-4);
+  min-block-size: var(--mb-tap);
+  padding: 0 var(--mb-space-4);
   border: 0;
-  border-radius: var(--ug-pill-radius);
-  background: var(--ug-cta-bg);
-  color: var(--ug-cta-fg);
-  font: 500 .875rem/1 var(--ug-sans);
+  border-radius: var(--mb-pill-radius);
+  background: var(--mb-cta-bg);
+  color: var(--mb-cta-fg);
+  font: 500 calc(.875rem * var(--mb-type-scale))/1 var(--mb-sans);
   letter-spacing: -.005em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform var(--ug-press-time) var(--ug-ease-out),
-    box-shadow var(--ug-tint-time) var(--ug-ease-out);
+  transition: transform var(--mb-press-time) var(--mb-ease-out),
+    box-shadow var(--mb-tint-time) var(--mb-ease-out),
+    background-color var(--mb-tint-time) var(--mb-ease-out);
 }
-.ug .ug-pill:active { transform: scale(.97); }
-.ug .ug-pill-secondary {
-  background: var(--ug-surface);
-  color: var(--ug-ink);
-  box-shadow: inset 0 0 0 1px var(--ug-line);
+/* Press feedback is a scale and a tint, so it still reads with motion off. */
+.mb .mb-pill:active {
+  transform: scale(var(--mb-press-scale));
+  background-color: color-mix(in srgb, var(--mb-cta-bg) 82%, var(--mb-canvas));
 }
-.ug .ug-icon { inline-size: var(--ug-tap); padding: 0; flex: none; }
-.ug-pill svg { inline-size: 16px; block-size: 16px; flex: none; }
-.ug-pill .ug-mark-image { inline-size: 22px; block-size: 22px; flex: none; }
+.mb .mb-pill:disabled, .mb .mb-pill[aria-disabled='true'] {
+  cursor: not-allowed;
+  transform: none;
+  background-color: color-mix(in srgb, var(--mb-ink) 10%, var(--mb-surface));
+  color: var(--mb-muted);
+  box-shadow: inset 0 0 0 1px var(--mb-line);
+}
+.mb .mb-pill-secondary {
+  background: var(--mb-surface);
+  color: var(--mb-ink);
+  box-shadow: inset 0 0 0 1px var(--mb-line);
+}
+.mb .mb-pill-secondary:active { background-color: color-mix(in srgb, var(--mb-ink) 9%, var(--mb-surface)); }
+.mb .mb-icon { inline-size: var(--mb-tap); padding: 0; flex: none; }
+.mb-pill svg { inline-size: 16px; block-size: 16px; flex: none; }
+.mb-pill .mb-mark-image { inline-size: 22px; block-size: 22px; flex: none; }
 
-.ug-segment {
-  --ug-seg-width: 90px;
+.mb-segment {
+  --mb-seg-width: 90px;
   position: relative;
   display: inline-grid;
-  grid-auto-columns: var(--ug-seg-width);
+  grid-auto-columns: var(--mb-seg-width);
   grid-auto-flow: column;
   align-items: stretch;
-  padding: var(--ug-space-1);
-  border-radius: var(--ug-pill-radius);
-  background: var(--ug-surface);
-  box-shadow: inset 0 0 0 1px var(--ug-line);
+  padding: var(--mb-space-1);
+  border-radius: var(--mb-pill-radius);
+  background: var(--mb-surface);
+  box-shadow: inset 0 0 0 1px var(--mb-line);
 }
-.ug .ug-segment > button, .ug-segment-ink > span {
+.mb .mb-segment > button, .mb-segment-ink > span {
   display: grid;
   place-items: center;
-  min-block-size: var(--ug-tap);
+  min-block-size: var(--mb-tap);
   padding: 0;
   border: 0;
-  border-radius: var(--ug-pill-radius);
-  font: 500 .875rem/1 var(--ug-sans);
+  border-radius: var(--mb-pill-radius);
+  font: 500 calc(.875rem * var(--mb-type-scale))/1 var(--mb-sans);
   white-space: nowrap;
 }
-.ug .ug-segment > button {
+.mb .mb-segment > button {
   position: relative;
-  color: var(--ug-muted);
+  color: var(--mb-muted);
   background: transparent;
   cursor: pointer;
 }
-.ug .ug-segment > button:focus-visible { outline-offset: -2px; }
-.ug .ug-segment > button[aria-selected='true'] {
-  background: var(--ug-cta-bg);
-  color: var(--ug-cta-fg);
+.mb .mb-segment > button:focus-visible { outline-offset: -2px; }
+.mb .mb-segment > button[aria-selected='true'] {
+  background: var(--mb-cta-bg);
+  color: var(--mb-cta-fg);
 }
 /* The spring overlay is decorative. On keyboard focus the real buttons paint
    both the selection and the focus ring, with no second label covering either. */
-.ug .ug-segment:has(> .ug-segment-ink):not(:has(> button:focus-visible)) > button[aria-selected='true'] {
+.mb .mb-segment:has(> .mb-segment-ink):not(:has(> button:focus-visible)) > button[aria-selected='true'] {
   background: transparent;
-  color: var(--ug-ink);
+  color: var(--mb-ink);
 }
-.ug-segment:has(> button:focus-visible) > .ug-segment-ink { visibility: hidden; }
-.ug-segment-ink {
+.mb-segment:has(> button:focus-visible) > .mb-segment-ink { visibility: hidden; }
+.mb-segment-ink {
   position: absolute;
-  inset: var(--ug-space-1);
+  inset: var(--mb-space-1);
   display: grid;
-  grid-auto-columns: var(--ug-seg-width);
+  grid-auto-columns: var(--mb-seg-width);
   grid-auto-flow: column;
-  background: var(--ug-cta-bg);
-  color: var(--ug-cta-fg);
-  border-radius: var(--ug-pill-radius);
+  background: var(--mb-cta-bg);
+  color: var(--mb-cta-fg);
+  border-radius: var(--mb-pill-radius);
   pointer-events: none;
-  clip-path: inset(0 var(--ug-seg-width) 0 0 round var(--ug-pill-radius));
+  clip-path: inset(0 var(--mb-seg-width) 0 0 round var(--mb-pill-radius));
 }
-.ug-segment:has(> button:nth-child(2)[aria-selected='true']) .ug-segment-ink {
-  clip-path: inset(0 0 0 var(--ug-seg-width) round var(--ug-pill-radius));
+.mb-segment:has(> button:nth-child(2)[aria-selected='true']) .mb-segment-ink {
+  clip-path: inset(0 0 0 var(--mb-seg-width) round var(--mb-pill-radius));
 }
 
-.ug-card {
+.mb-card {
   min-inline-size: 0;
-  background: var(--ug-surface);
-  border: var(--ug-hairline);
-  border-radius: var(--ug-card-radius);
+  background: var(--mb-surface);
+  border: var(--mb-hairline);
+  border-radius: var(--mb-card-radius);
 }
-.ug-card-divide + .ug-card-divide { border-block-start: var(--ug-hairline); }
-.ug .ug-lift {
-  transition: transform var(--ug-lift-time) var(--ug-ease-out),
-    border-color var(--ug-tint-time) var(--ug-ease-out);
+.mb-card-divide + .mb-card-divide { border-block-start: var(--mb-hairline); }
+.mb .mb-lift {
+  transition: transform var(--mb-lift-time) var(--mb-ease-out),
+    border-color var(--mb-tint-time) var(--mb-ease-out);
 }
 @media (hover: hover) {
-  .ug .ug-lift:hover {
+  .mb .mb-lift:hover {
     transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--ug-ink) 26%, transparent);
+    border-color: color-mix(in srgb, var(--mb-ink) 26%, transparent);
   }
-  .ug .ug-pill-secondary:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ug-ink) 36%, transparent); }
+  .mb .mb-pill-secondary:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-ink) 36%, transparent); }
 }
-.ug .ug-lift:active { transform: translateY(-1px) scale(.985); }
+.mb .mb-lift:active { transform: translateY(-1px) scale(.985); }
 
-.ug-popover {
+.mb-popover {
   margin: 0;
-  padding: var(--ug-space-1);
-  background: var(--ug-surface);
-  color: var(--ug-ink);
-  border: var(--ug-hairline);
-  border-radius: var(--ug-card-radius);
+  padding: var(--mb-space-1);
+  background: var(--mb-surface);
+  color: var(--mb-ink);
+  border: var(--mb-hairline);
+  border-radius: var(--mb-card-radius);
   box-shadow: 0 12px 44px #0002;
 }
-.ug-options { margin: 0; border: 0; padding: 0; min-inline-size: 0; }
-.ug-option {
+.mb-options { margin: 0; border: 0; padding: 0; min-inline-size: 0; }
+.mb-option {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--ug-space-3);
-  min-block-size: var(--ug-tap);
-  padding: var(--ug-space-2) var(--ug-space-3);
-  border-radius: var(--ug-space-3);
+  gap: var(--mb-space-3);
+  min-block-size: var(--mb-tap);
+  padding: var(--mb-space-2) var(--mb-space-3);
+  border-radius: var(--mb-space-3);
   text-align: start;
   cursor: pointer;
 }
-.ug-option:has(:checked), .ug-option:hover {
-  background: color-mix(in srgb, var(--ug-ink) 8%, transparent);
+.mb-option:has(:checked), .mb-option:hover {
+  background: color-mix(in srgb, var(--mb-ink) 8%, transparent);
 }
-.ug-option:has(:focus-visible) { outline: 2px solid var(--ug-accent); outline-offset: -2px; }
-.ug-option input { margin: 0; accent-color: var(--ug-cta-bg); }
+.mb-option:has(:focus-visible) { outline: 2px solid var(--mb-accent); outline-offset: -2px; }
+.mb-option input { margin: 0; accent-color: var(--mb-cta-bg); }
 
-.ug-dialog {
-  --ug-drawer-offset: translateX(calc(100% + 24px));
+.mb-dialog {
+  --mb-drawer-offset: translateX(calc(100% + 24px));
   position: fixed;
   inset: 10px 10px 10px auto;
   inline-size: min(460px, calc(100% - 20px));
@@ -226,42 +262,42 @@
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: var(--ug-hairline);
-  border-radius: var(--ug-drawer-radius);
-  background: var(--ug-canvas);
-  color: var(--ug-ink);
+  border: var(--mb-hairline);
+  border-radius: var(--mb-drawer-radius);
+  background: var(--mb-canvas);
+  color: var(--mb-ink);
 }
-.ug-dialog:open { animation: ug-drawer-in var(--ug-drawer-time) var(--ug-ease-drawer) both; }
-.ug-dialog::backdrop { background: #06070975; }
-@keyframes ug-drawer-in {
-  from { transform: var(--ug-drawer-offset); }
+.mb-dialog:open { animation: mb-drawer-in var(--mb-drawer-time) var(--mb-ease-drawer) both; }
+.mb-dialog::backdrop { background: #06070975; }
+@keyframes mb-drawer-in {
+  from { transform: var(--mb-drawer-offset); }
   to { transform: none; }
 }
-html:has(.ug-dialog:modal) { overflow: hidden; }
-.ug-dialog-head {
+html:has(.mb-dialog:modal) { overflow: hidden; }
+.mb-dialog-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ug-space-3);
-  padding: var(--ug-space-6) var(--ug-space-6) 0;
+  gap: var(--mb-space-3);
+  padding: var(--mb-space-6) var(--mb-space-6) 0;
 }
-.ug-dialog-body { padding: var(--ug-space-3) var(--ug-space-6) var(--ug-space-6); }
+.mb-dialog-body { padding: var(--mb-space-3) var(--mb-space-6) var(--mb-space-6); }
 
 @media (max-width: 640px) {
-  .ug-chrome { min-block-size: 68px; }
-  .ug-segment { --ug-seg-width: 72px; }
-  .ug-dialog {
-    --ug-drawer-offset: translateY(100%);
+  .mb-chrome { min-block-size: 68px; }
+  .mb-segment { --mb-seg-width: 72px; }
+  .mb-dialog {
+    --mb-drawer-offset: translateY(100%);
     inset: auto 0 0;
     inline-size: 100%;
     max-block-size: calc(100svh - 24px);
-    border-radius: var(--ug-drawer-radius) var(--ug-drawer-radius) 0 0;
+    border-radius: var(--mb-drawer-radius) var(--mb-drawer-radius) 0 0;
     border-block-end: 0;
   }
-  .ug-dialog-body { padding-block-end: calc(var(--ug-space-6) + env(safe-area-inset-bottom)); }
+  .mb-dialog-body { padding-block-end: calc(var(--mb-space-6) + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ug-chrome::before, .ug .ug-pill, .ug .ug-lift { transition: none; }
-  .ug .ug-pill:active, .ug .ug-lift:hover, .ug .ug-lift:active { transform: none; }
-  .ug-dialog:open { animation: none; }
+  .mb-chrome::before, .mb .mb-pill, .mb .mb-lift { transition: none; }
+  .mb .mb-pill:active, .mb .mb-lift:hover, .mb .mb-lift:active { transform: none; }
+  .mb-dialog:open { animation: none; }
 }

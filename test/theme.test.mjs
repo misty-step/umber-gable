@@ -50,7 +50,7 @@ test('System defaults to either OS preference with no explicit attribute', () =>
     const theme = createTheme(window)
     assert.equal(theme.preference, 'system')
     assert.equal(theme.resolved, dark ? 'dark' : 'light')
-    assert.equal(root.dataset.ugTheme, undefined)
+    assert.equal(root.dataset.mbTheme, undefined)
     assert.equal(meta.content, 'light dark')
     theme.destroy()
   }
@@ -76,7 +76,7 @@ test('explicit Light and Dark persist, override OS, and System clears storage', 
   let theme = createTheme(window)
   theme.set('light')
   assert.equal(storage.getItem(THEME_KEY), 'light')
-  assert.equal(root.dataset.ugTheme, 'light')
+  assert.equal(root.dataset.mbTheme, 'light')
   assert.equal(meta.content, 'light')
   os(false)
   os(true)
@@ -91,7 +91,7 @@ test('explicit Light and Dark persist, override OS, and System clears storage', 
   theme.set('system')
   assert.equal(theme.resolved, 'light')
   assert.equal(storage.getItem(THEME_KEY), null)
-  assert.equal(root.dataset.ugTheme, undefined)
+  assert.equal(root.dataset.mbTheme, undefined)
   assert.equal(meta.content, 'light dark')
   os(true)
   assert.equal(theme.resolved, 'dark')
@@ -124,7 +124,7 @@ test('head bootstrap resolves stored choice synchronously and ignores invalid or
     const { document, storage, root, meta } = browser({ saved })
     runInNewContext(boot, { document, localStorage: storage })
     const expected = saved === 'light' || saved === 'dark' ? saved : undefined
-    assert.equal(root.dataset.ugTheme, expected)
+    assert.equal(root.dataset.mbTheme, expected)
     assert.equal(meta.content, expected ?? 'light dark')
   }
   const env = browser({ denied: true })

@@ -2,7 +2,7 @@ import { mountField } from './src/field.mjs'
 import { runSprings, snapSpring, spring, stepSpring } from './src/springs.mjs'
 import { createTheme } from './src/theme.mjs'
 import { ACCENTS, SCHEMA, SPRINGS, css, encode, exportJSON, open, reduce, save, shown } from './design.mjs'
-import { highlight, search } from './skills.mjs'
+import { SKILLS, highlight, search } from './skills.mjs'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)]
@@ -246,8 +246,10 @@ function marked(text, q) {
   for (const run of highlight(text, q)) span.append(run.hit ? el('mark', null, run.text) : run.text)
   return span
 }
-function runSearch(q) {
-  const found = search(q)
+// The question carries the first screen; the list appears once someone
+// searches. Submitting an empty question browses the whole selection.
+function runSearch(q, browse = false) {
+  const found = q.trim() || browse ? search(q) : []
   results.replaceChildren(...found.map((skill, i) => {
     const li = el('li', 'kit-result')
     const button = el('button', 'kit-result-head')
@@ -282,23 +284,27 @@ function runSearch(q) {
     return li
   }))
   const trimmed = q.trim()
-  empty.hidden = found.length > 0
+  empty.hidden = found.length > 0 || !trimmed
   results.hidden = found.length === 0
   $('#empty-query').textContent = trimmed
-  count.textContent = !trimmed ? `${found.length} skills in this selection`
+  count.textContent = !trimmed ? `${SKILLS.length} skills in this selection`
     : found.length ? `${found.length} ${found.length === 1 ? 'skill matches' : 'skills match'} “${trimmed}”`
     : 'No matches'
   field?.measureCalm(false)
 }
+// After a submit, bring the outcome (results or the recovery action) into view.
+const reveal = () => (empty.hidden ? count : empty).scrollIntoView({ block: 'nearest', behavior: motion.matches ? 'instant' : 'smooth' })
 $('#search').addEventListener('submit', (event) => {
   event.preventDefault()
-  runSearch(query.value)
+  runSearch(query.value, true)
+  reveal()
 })
 query.addEventListener('search', () => { if (!query.value) runSearch('') })
 for (const chip of $$('[data-try]')) {
   chip.addEventListener('click', () => {
     query.value = chip.dataset.try
     runSearch(query.value)
+    reveal()
   })
 }
 $('#clear').addEventListener('click', () => {

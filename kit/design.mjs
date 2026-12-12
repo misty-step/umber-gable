@@ -64,6 +64,7 @@ export const VIEWS = Object.freeze({
   components: { label: 'Components', product: 'Kit', form: 'organic' },
 })
 export const DEFAULT_VIEW = 'studio'
+export const THEMES = Object.freeze(['system', 'light', 'dark'])
 
 // ---- Schema -----------------------------------------------------------------
 // Every setting: its group, label, kind and range. Ranges carry meaningful
@@ -183,12 +184,15 @@ export const changed = (design, base = DEFAULTS) => KEYS.filter((key) => design[
 export const keysIn = (group) => KEYS.filter((key) => SCHEMA[key].group === group)
 
 // ---- Links -------------------------------------------------------------------
-// v2: `#kit?v=2&view=advisory&accentL=2F4FC4…`, only what differs from the
-// defaults. Colors travel without '#'. Nothing from forms or tasks is encoded.
-export function encode(design, view = DEFAULT_VIEW) {
+// v2: `#kit?v=2&view=advisory&theme=dark&accentL=2F4FC4…`, only what differs from
+// the defaults, plus the chosen theme (`system` | `light` | `dark`) when shared
+// so even default Studio + System stays distinct from bare `#kit` resume.
+// Colors travel without '#'. Nothing from forms or tasks is encoded.
+export function encode(design, view = DEFAULT_VIEW, theme) {
   const params = new URLSearchParams()
   params.set('v', '2')
-  if (VIEWS[view] && view !== DEFAULT_VIEW) params.set('view', view)
+  if (Object.hasOwn(VIEWS, view) && view !== DEFAULT_VIEW) params.set('view', view)
+  if (THEMES.includes(theme)) params.set('theme', theme)
   for (const key of changed(design)) {
     const value = design[key]
     params.set(key, SCHEMA[key].kind === 'color' ? value.slice(1) : String(value))
@@ -227,21 +231,26 @@ export function fromLegacy(get) {
   return any ? normalize(found) : null
 }
 
-/** `{ design, view }` from a `#kit…` hash; design is null when the link carries none. */
+export const isKitHash = (hash) => hash === '' || hash === '#' || /^#kit(?:[/?]|$)/.test(hash ?? '')
+
+/** `{ design, view, theme }` from a `#kit…` hash; fields are null when the link carries none. */
 export function decode(hash) {
   const match = /^#kit(?:\/([a-z]+))?(?:\?(.*))?$/.exec(hash ?? '')
-  if (!match) return { design: null, view: null }
+  if (!match) return { design: null, view: null, theme: null }
   const params = new URLSearchParams(match[2] ?? '')
   const viewName = params.get('view') ?? match[1]
   const view = viewName && Object.hasOwn(VIEWS, viewName) ? viewName : null
-  if (params.get('v') !== '2') return { design: fromLegacy((k) => params.get(k)), view }
+  if (params.get('v') !== '2') return { design: fromLegacy((k) => params.get(k)), view, theme: null }
+  const rawTheme = params.get('theme')
+  const theme = THEMES.includes(rawTheme) ? rawTheme : null
   const found = {}
   for (const key of KEYS) {
     if (!params.has(key)) continue
     const raw = params.get(key)
-    found[key] = SCHEMA[key].kind === 'color' ? `#${raw}` : raw
+    const candidate = SCHEMA[key].kind === 'color' ? `#${raw}` : raw
+    if (coerce(key, candidate) !== undefined) found[key] = candidate
   }
-  return { design: Object.keys(found).length ? normalize(found) : null, view }
+  return { design: Object.keys(found).length ? normalize(found) : null, view, theme }
 }
 
 // ---- CSS ------------------------------------------------------------------------
@@ -375,10 +384,18 @@ export function exportJSON(design) {
 
 // ---- Session ---------------------------------------------------------------------
 // `start` is where this variation began (defaults or a shared link), `edits`
-// is the variation, `comparing` only changes what is shown, and `undo` holds
-// the edits a bulk reset replaced so nothing is discarded silently.
-export function session(start = DEFAULTS, edits = start, view = DEFAULT_VIEW) {
-  return { start: normalize(start), edits: normalize(edits), comparing: false, view: VIEWS[view] ? view : DEFAULT_VIEW, undo: null }
+// is the variation, `comparing` only changes what is shown, `undo` holds the
+// edits a bulk reset replaced, and `theme` is non-null only while viewing a
+// shared link (scoping the link's theme without touching saved `manaburn.theme`).
+export function session(start = DEFAULTS, edits = start, view = DEFAULT_VIEW, theme = null) {
+  return {
+    start: normalize(start),
+    edits: normalize(edits),
+    comparing: false,
+    view: Object.hasOwn(VIEWS, view) ? view : DEFAULT_VIEW,
+    undo: null,
+    theme: THEMES.includes(theme) ? theme : null,
+  }
 }
 export const shown = (state) => (state.comparing ? state.start : state.edits)
 
@@ -415,7 +432,7 @@ export function reduce(state, action) {
     case 'compare':
       return { ...state, comparing: action.on ?? !state.comparing }
     case 'view':
-      return VIEWS[action.view] ? { ...state, view: action.view } : state
+      return Object.hasOwn(VIEWS, action.view) ? { ...state, view: action.view } : state
     default:
       return state
   }
@@ -452,10 +469,32 @@ export function save(storage, state) {
   }
 }
 
-/** Opening the page: a shared link starts a fresh variation on its view; otherwise resume. */
+/** Opening the page or navigating to a hash: a shared link carries its own
+    design, view and theme (System when omitted); bare `#kit` resumes saved state. */
 export function open(hash, storage) {
-  const { design, view } = decode(hash)
-  if (design) return session(design, design, view ?? DEFAULT_VIEW)
+  const { design, view, theme } = decode(hash)
+  if (design) return session(design, design, view ?? DEFAULT_VIEW, theme ?? 'system')
+  if (theme) return session(DEFAULTS, DEFAULTS, view ?? DEFAULT_VIEW, theme)
   const resumed = load(storage)
-  return view ? { ...resumed, view } : resumed
+  if (view) return { ...resumed, view, theme: 'system' }
+  return resumed
+}
+
+/** An env adapter for `createTheme()` that scopes a shared link's preference
+    in memory so `src/theme.mjs` stays the sole theme owner without touching
+    saved `manaburn.theme` or reacting to cross-tab storage writes. */
+export function linkThemeEnv(initial, env = globalThis.window) {
+  let value = initial === 'light' || initial === 'dark' ? initial : null
+  const localStorage = {
+    getItem: () => value,
+    setItem: (_, next) => { value = next },
+    removeItem: () => { value = null },
+  }
+  return {
+    document: env.document,
+    localStorage,
+    matchMedia: (q) => env.matchMedia(q),
+    addEventListener() {},
+    removeEventListener() {},
+  }
 }

@@ -267,11 +267,12 @@ if (want('state')) {
   const back = await t.ev(`({ link: document.querySelector('.kp-link-out').value, q: document.getElementById('q').value })`)
   check('edits and task state survive compare and a page change', back.q === 'design' && back.link === edited.replace('view=spellbook', 'view=spellbook'))
   await t.ev(`document.getElementById('theme').click(); document.getElementById('theme').click()`)
+  const darkLink = await t.link()
   await t.send('Page.reload')
   await waitFor(() => t.ev(`document.readyState === 'complete' && !!document.querySelector('.kp-view')`), 'reload')
   await sleep(3400)
   const reloaded = await t.ev(`(async () => { await document.fonts.ready; return { link: document.querySelector('.kp-link-out').value, theme: document.documentElement.dataset.mbTheme, view: document.getElementById('stage').dataset.view, fonts: [...document.fonts].filter((f) => f.status === 'loaded').length } })()`)
-  check('reload keeps the design, the page, the explicit Dark theme and all seven local faces', reloaded.link === edited && reloaded.theme === 'dark' && reloaded.view === 'spellbook' && reloaded.fonts === 7, JSON.stringify(reloaded))
+  check('reload keeps the design, the page, the explicit Dark theme and all seven local faces', /theme=dark/.test(darkLink) && reloaded.link === darkLink && reloaded.theme === 'dark' && reloaded.view === 'spellbook' && reloaded.fonts === 7, JSON.stringify(reloaded))
   await t.ev(`document.getElementById('theme').click()`)
   const bg = () => t.ev(`getComputedStyle(document.documentElement).backgroundColor`)
   await t.media(false, false)
@@ -299,6 +300,49 @@ if (want('links')) {
   await old.open('#kit?accent=moss&type=120&density=compact&shape=square&press=deep&spring=bouncy&texture=hatch&pointer=ripple&intensity=40')
   const legacy = await old.ev(`(() => { const s = getComputedStyle(document.getElementById('stage')); return { accent: s.getPropertyValue('--mb-accent').trim(), radius: s.getPropertyValue('--mb-pill-radius').trim(), texture: document.querySelector('.mb-field').dataset.mbTexture, size: document.getElementById('k-bodySize').value } })()`)
   check('a first-preview link still opens its design', /4A6A26/i.test(legacy.accent) && legacy.radius === '4px' && legacy.texture === 'hatch' && legacy.size === '120', JSON.stringify(legacy))
+
+  // Explicit Dark travels laptop -> phone (saved Light, OS Light), survives view change and return, leaves saved theme untouched (fresh load & same-tab hashchange).
+  const laptop = await tab('links-rt-laptop', { w: 1280, h: 900, dark: false })
+  await laptop.open()
+  await laptop.ev(`document.getElementById('theme').click(); document.getElementById('theme').click()`)
+  await laptop.go('advisory')
+  await laptop.set('accentD', '#66FFCC')
+  const darkShare = await laptop.link()
+  const darkHash = darkShare.slice(darkShare.indexOf('#'))
+  const phoneSeed = await tab('links-rt-phone-seed', { w: 390, h: 844, dark: false })
+  await phoneSeed.open()
+  await phoneSeed.ev(`document.getElementById('theme').click()`)
+  await phoneSeed.set('radius', 6)
+  // 1) Fresh document load in same browser context (existing saved Light + radius=6)
+  const phoneFresh = await tab('links-rt-phone-fresh', { w: 390, h: 844, dark: false, context: phoneSeed.context })
+  await phoneFresh.open(darkHash)
+  const freshRes = await phoneFresh.ev(`({ view: document.getElementById('stage').dataset.view, theme: document.documentElement.dataset.mbTheme, bg: getComputedStyle(document.documentElement).backgroundColor, storedTheme: localStorage.getItem('manaburn.theme'), radius: document.getElementById('k-radius').value, link: document.querySelector('.kp-link-out').value })`)
+  await phoneFresh.go('studio')
+  const backShare = await phoneFresh.link()
+  check('fresh load carries explicit Dark and edits without touching saved Light', freshRes.view === 'advisory' && freshRes.theme === 'dark' && freshRes.storedTheme === 'light' && freshRes.radius === '16' && /theme=dark/.test(backShare) && !/view=advisory/.test(backShare), JSON.stringify({ freshRes, backShare }))
+  // 2) Same-tab hash navigation in already-open phoneSeed session (no reload)
+  await phoneSeed.ev(`location.hash = ${JSON.stringify(darkHash)}`)
+  await sleep(250)
+  const sameTabRes = await phoneSeed.ev(`({ view: document.getElementById('stage').dataset.view, theme: document.documentElement.dataset.mbTheme, storedTheme: localStorage.getItem('manaburn.theme'), radius: document.getElementById('k-radius').value, link: document.querySelector('.kp-link-out').value })`)
+  check('same-tab hash navigation applies view, edits and traveling Dark without touching saved Light', sameTabRes.view === 'advisory' && sameTabRes.theme === 'dark' && sameTabRes.storedTheme === 'light' && sameTabRes.radius === '16' && sameTabRes.link === darkShare, JSON.stringify(sameTabRes))
+  // 3) System link (including default Studio + System) follows receiving device OS live despite saved explicit theme
+  const sysSender = await tab('links-rt-sys', { w: 1280, h: 900, dark: true })
+  await sysSender.open()
+  const defaultSysShare = await sysSender.link()
+  const defaultSysHash = defaultSysShare.slice(defaultSysShare.indexOf('#'))
+  await phoneSeed.ev(`location.hash = ${JSON.stringify(defaultSysHash)}`)
+  await sleep(250)
+  await phoneSeed.media(false, false)
+  await sleep(150)
+  const sysLightBg = await phoneSeed.ev(`({ bg: getComputedStyle(document.documentElement).backgroundColor, attr: document.documentElement.dataset.mbTheme ?? null, storedTheme: localStorage.getItem('manaburn.theme'), radius: document.getElementById('k-radius').value })`)
+  await phoneSeed.media(true, false)
+  await sleep(200)
+  const sysDarkBg = await phoneSeed.ev(`getComputedStyle(document.documentElement).backgroundColor`)
+  // Outside the link (fresh bare #kit tab in phoneSeed.context) still uses saved Light!
+  const outsideTab = await tab('links-rt-outside', { w: 390, h: 844, dark: true, context: phoneSeed.context })
+  await outsideTab.open('#kit')
+  const outsideRes = await outsideTab.ev(`({ theme: document.documentElement.dataset.mbTheme, radius: document.getElementById('k-radius').value, storedTheme: localStorage.getItem('manaburn.theme') })`)
+  check('shared default Studio + System follows receiver OS live and leaves usual theme/edits alone outside link', /theme=system/.test(defaultSysHash) && sysLightBg.attr === null && sysLightBg.storedTheme === 'light' && sysLightBg.radius === '16' && sysLightBg.bg !== sysDarkBg && outsideRes.theme === 'light' && outsideRes.radius === '6', JSON.stringify({ defaultSysHash, sysLightBg, sysDarkBg, outsideRes }))
 }
 
 // ---- fit: overflow and touch targets ------------------------------------------------
@@ -415,6 +459,40 @@ if (want('fit')) {
     await sleep(120)
     const r = await t.ev(fitScan)
     check(`fit 390px at extreme type and spacing, ${view}: 0px overflow`, r.overflow <= 0, `overflow ${r.overflow}px`)
+  }
+  // Advisory phone cards at large mono type: price and duration stay readable inside every card.
+  for (const dark of [false, true]) {
+    const adv = await tab(`fit-advisory-mono-${dark ? 'dark' : 'light'}`, { w: 390, h: 844, dark })
+    await adv.open()
+    await adv.go('advisory')
+    for (const [k, v] of Object.entries({ displayFace: 'mono', displaySize: 160, metaFace: 'mono', metaSize: 160 })) await adv.set(k, v)
+    await adv.click('#toggle')
+    await sleep(300)
+    const cards = await adv.ev(`(() => {
+      const stage = document.getElementById('stage')
+      return {
+        stageOverflow: Math.max(document.documentElement.scrollWidth - innerWidth, stage.scrollWidth - stage.clientWidth),
+        cards: [...document.querySelectorAll('.ms-rung')].map((card) => {
+          const cr = card.getBoundingClientRect()
+          const cs = getComputedStyle(card)
+          const innerRight = cr.right - parseFloat(cs.paddingRight) + 0.5
+          const dur = card.querySelector('.n span:last-child').getBoundingClientRect()
+          const nm = card.querySelector('.nm').getBoundingClientRect()
+          const pr = card.querySelector('.pr').getBoundingClientRect()
+          const overlap = Math.min(nm.right, pr.right) > Math.max(nm.left, pr.left) && Math.min(nm.bottom, pr.bottom) > Math.max(nm.top, pr.top)
+          return {
+            rung: card.dataset.rung,
+            overflowX: card.scrollWidth - card.clientWidth,
+            durFits: dur.right <= innerRight && dur.left >= cr.left,
+            priceFits: pr.right <= innerRight && pr.left >= cr.left,
+            nameFits: nm.right <= innerRight && nm.left >= cr.left,
+            overlap,
+          }
+        }),
+      }
+    })()`)
+    const ok = cards.stageOverflow <= 0 && cards.cards.every((c) => c.overflowX <= 0 && c.durFits && c.priceFits && c.nameFits && !c.overlap)
+    check(`fit 390px ${dark ? 'Dark' : 'Light'} Advisory large mono cards: price and duration stay inside every card`, ok, JSON.stringify(cards))
   }
 }
 

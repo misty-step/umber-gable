@@ -526,6 +526,7 @@ legend.kc-top + * { clear: both; }
   flex-direction: column;
   gap: 12px;
   inline-size: 100%;
+  min-inline-size: 0;
   block-size: 100%;
   padding: 18px var(--mb-pad) var(--mb-pad);
   border: var(--mb-hairline);
@@ -537,13 +538,14 @@ legend.kc-top + * { clear: both; }
   box-shadow: var(--mb-shadow);
   transition: transform var(--mb-lift-time) var(--mb-ease-out), border-color 200ms ease, background-color 200ms ease;
 }
+.ms-rung > * { min-inline-size: 0; max-inline-size: 100%; }
 .ms-rung.key { border-color: transparent; background: color-mix(in srgb, var(--mb-ink) 7%, var(--mb-surface)); }
 .ms-rung[aria-pressed='true'] { border-color: var(--mb-ink); }
 .ms-rung:active { transform: translateY(-1px) scale(.98); }
-.ms-rung .n { display: flex; justify-content: space-between; color: var(--mb-muted); font: 400 calc(12px * var(--k-meta))/1 var(--mb-mono); letter-spacing: .02em; }
-.ms-rung .nm { font: var(--mb-display-weight) calc(32px * var(--k-display))/1 var(--mb-display); letter-spacing: -.01em; }
-.ms-rung .pr { font: 500 calc(21px * var(--k-meta))/1.1 var(--mb-mono); letter-spacing: -.03em; }
-.ms-rung .mt { padding-inline-end: 32px; color: var(--mb-muted); font: 400 calc(13px * var(--k-meta))/1.45 var(--mb-mono); }
+.ms-rung .n { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--mb-muted); font: 400 calc(12px * var(--k-meta))/1 var(--mb-mono); letter-spacing: .02em; }
+.ms-rung .nm { font: var(--mb-display-weight) calc(32px * var(--k-display))/1 var(--mb-display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ms-rung .pr { font: 500 calc(21px * var(--k-meta))/1.1 var(--mb-mono); letter-spacing: -.03em; overflow-wrap: anywhere; }
+.ms-rung .mt { padding-inline-end: 32px; color: var(--mb-muted); font: 400 calc(13px * var(--k-meta))/1.45 var(--mb-mono); overflow-wrap: anywhere; }
 .ms-rung .pl { position: absolute; inset: auto 16px 18px auto; display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 9999px; color: var(--mb-muted); transition: transform 220ms var(--mb-ease-out), background-color 200ms ease, color 200ms ease; }
 .ms-rung .pl svg { inline-size: 12px; block-size: 12px; }
 .ms-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
@@ -570,10 +572,10 @@ legend.kc-top + * { clear: both; }
 @container stage (max-width: 860px) {
   .ms-grid { grid-template-columns: 1fr; }
   .ms-ladder { grid-template-columns: 1fr; gap: 10px; }
-  .ms-rung { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 16px 18px; }
-  .ms-rung .n, .ms-rung .mt { grid-column: 1 / -1; }
+  .ms-rung { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; justify-content: space-between; gap: 10px 12px; padding: 16px 18px; }
+  .ms-rung .n, .ms-rung .mt { flex: 1 0 100%; }
   .ms-rung .nm { font-size: calc(28px * var(--k-display)); }
-  .ms-rung .pr { align-self: end; font-size: calc(18px * var(--k-meta)); }
+  .ms-rung .pr { font-size: calc(18px * var(--k-meta)); }
   .ms-rung .pl { inset: auto 14px 14px auto; }
 }
 @container stage (max-width: 640px) {

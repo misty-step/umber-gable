@@ -3,7 +3,7 @@ import { runSprings, snapSpring, spring, stepSpring } from './src/springs.mjs'
 import { createTheme } from './src/theme.mjs'
 import {
   ACCENTS, DEFAULTS, FACES, GROUPS, KEYS, ROLES, SCHEMA, VIEWS, changed, contrast, css, encode, exportJSON, fieldFor,
-  keysIn, mix, open, reduce, save, shown, springFor, weightsFor, accentText,
+  isKitHash, keysIn, linkThemeEnv, mix, open, reduce, save, shown, springFor, weightsFor, accentText,
 } from './design.mjs'
 import { SKILLS, highlight, search } from './skills.mjs'
 import { STATUS, counts, detail, inbox, reduceInbox, visible } from './inbox.mjs'
@@ -56,10 +56,15 @@ async function copy(text) {
 
 // ---- State --------------------------------------------------------------------
 let state = open(location.hash, storage)
-if (location.hash !== '#kit') history.replaceState(null, '', '#kit')
-save(storage, state)
-const theme = createTheme()
+let theme = createTheme(state.theme === null ? window : linkThemeEnv(state.theme, window))
 let resolved = theme.resolved
+const shareHash = () => encode(state.edits, state.view, theme.preference)
+function syncHash() {
+  const next = state.theme === null ? '#kit' : shareHash()
+  if (location.hash !== next) history.replaceState(null, '', next)
+}
+syncHash()
+if (state.theme === null) save(storage, state)
 
 // One constructed sheet carries the shown design for the page and field only;
 // the panel keeps the package defaults. CSSOM, not style attributes.
@@ -93,7 +98,10 @@ function example(text) {
 function dispatch(action) {
   const before = state
   state = reduce(state, action)
-  if (state !== before) save(storage, state)
+  if (state !== before) {
+    if (state.theme === null) save(storage, state)
+    syncHash()
+  }
   render(before)
 }
 
@@ -347,7 +355,7 @@ const exportBox = el('pre')
   share.id = 'share'
   share.addEventListener('click', async () => {
     const ok = await copy(linkOut.value)
-    say(ok ? 'Link copied. It carries the view and design only.' : 'Copy blocked by the browser. The link is selected.')
+    say(ok ? 'Link copied. It carries the view, design and theme only.' : 'Copy blocked by the browser. The link is selected.')
     if (!ok) linkOut.select()
   })
   const copyCss = el('button', 'kp-btn', 'Copy CSS')
@@ -370,7 +378,7 @@ const exportBox = el('pre')
   const exportRow = el('div', 'kp-row')
   exportRow.append(copyCss, copyJson)
   p.append(
-    el('h2', 'kp-sub', 'Share'), el('p', 'kp-hint', 'Opens this view and design in a fresh browser. No form input or personal data.'), linkOut, shareRow,
+    el('h2', 'kp-sub', 'Share'), el('p', 'kp-hint', 'Opens this view, design and theme in a fresh browser. No form input or personal data.'), linkOut, shareRow,
     el('h2', 'kp-sub', 'Export'), el('p', 'kp-hint', 'Custom properties that reproduce these changes in any product using manaburn.css.'), exportWrap, exportRow,
     el('h2', 'kp-sub', 'Start over'), resetAll,
   )
@@ -508,7 +516,7 @@ function render(before) {
   compareButton.textContent = state.comparing ? 'Show edits' : 'Compare'
   compareButton.disabled = !state.comparing && changed(state.edits, state.start).length === 0
   compareButton.title = compareButton.disabled ? 'No edits yet to compare' : ''
-  linkOut.value = new URL(encode(state.edits, state.view), location.href).href
+  linkOut.value = new URL(shareHash(), location.href).href
   exportBox.textContent = css(state.edits)
   renderView(before)
   applyField(design)
@@ -582,24 +590,39 @@ stage.addEventListener('click', (event) => {
 const themeButton = $('#theme')
 const NAMES = { system: 'System', light: 'Light', dark: 'Dark' }
 const NEXT = { system: 'light', light: 'dark', dark: 'system' }
+let themeOrigin = null
 function reflectTheme({ preference, resolved: next }, origin) {
   themeButton.setAttribute('aria-label', `Theme: ${NAMES[preference]}${preference === 'system' ? `, now ${NAMES[next]}` : ''}. Switch to ${NAMES[NEXT[preference]]}.`)
   themeButton.title = `Theme: ${NAMES[preference]}`
   $('use', themeButton).setAttribute('href', `#i-${preference}`)
   const changedTheme = next !== resolved
   resolved = next
-  if (changedTheme) {
-    field?.setTheme(next, origin)
-    render(state)
-  }
+  syncHash()
+  linkOut.value = new URL(shareHash(), location.href).href
+  if (changedTheme) field?.setTheme(next, origin)
+  return changedTheme
 }
-let themeOrigin = null
+const onTheme = (t) => { if (reflectTheme(t, themeOrigin)) render(state) }
+theme.subscribe(onTheme)
+function swapTheme(mode) {
+  theme.destroy()
+  theme = createTheme(mode === null ? window : linkThemeEnv(mode, window))
+  theme.subscribe(onTheme)
+}
 themeButton.addEventListener('click', () => {
   themeOrigin = center(themeButton)
   theme.set(NEXT[theme.preference])
   themeOrigin = null
 })
-theme.subscribe((t) => reflectTheme(t, themeOrigin))
+window.addEventListener('hashchange', () => {
+  if (!isKitHash(location.hash)) return
+  const before = state
+  state = open(location.hash, storage)
+  swapTheme(state.theme)
+  if (state.theme === null) save(storage, state)
+  reflectTheme(theme)
+  render(before)
+})
 
 // ---- Compare ------------------------------------------------------------------------
 $('#compare').addEventListener('click', () => {

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  ACCENTS, DEFAULTS, FACES, KEYS, SCHEMA, STORE_KEY, VIEWS, accentText, contrast, css, cssLines, decode, encode, exportJSON,
-  fieldFor, keysIn, load, normalize, open, reduce, save, session, shown, springFor,
+  ACCENTS, DEFAULTS, FACES, KEYS, SCHEMA, STORE_KEY, THEMES, VIEWS, accentText, contrast, css, cssLines, decode, encode, exportJSON,
+  fieldFor, isKitHash, keysIn, linkThemeEnv, load, normalize, open, reduce, save, session, shown, springFor,
 } from '../kit/design.mjs'
+import { THEME_KEY, createTheme } from '../src/theme.mjs'
 
 const variation = {
   ...DEFAULTS, canvasL: '#F4F0FF', accentL: '#2F4FC4', accentD: '#7EA2FF', textD: '#FFFFFF', lineAlphaL: 30,
@@ -22,7 +23,7 @@ const OLD_LINK = '#kit?accent=moss&type=120&density=compact&shape=square&press=d
 test('a share link reproduces the view and every setting, and nothing else', () => {
   const hash = encode(variation, 'ledger')
   assert.match(hash, /^#kit\?v=2&view=ledger&/)
-  assert.deepEqual(decode(hash), { design: normalize(variation), view: 'ledger' })
+  assert.deepEqual(decode(hash), { design: normalize(variation), view: 'ledger', theme: null })
   for (const key of KEYS) {
     const rule = SCHEMA[key]
     const values = rule.kind === 'choice' ? rule.values : rule.kind === 'color' ? ['#000000', '#ABCDEF'] : [rule.min, rule.max]
@@ -33,12 +34,26 @@ test('a share link reproduces the view and every setting, and nothing else', () 
   }
   assert.equal(encode(DEFAULTS), '#kit', 'the defaults on Studio need no parameters')
   assert.equal(encode(DEFAULTS, 'inbox'), '#kit?v=2&view=inbox')
-  assert.deepEqual(decode('#kit?v=2&view=inbox'), { design: null, view: 'inbox' })
-  assert.deepEqual(decode('#kit'), { design: null, view: null })
-  assert.deepEqual(decode(''), { design: null, view: null })
+  assert.deepEqual(decode('#kit?v=2&view=inbox'), { design: null, view: 'inbox', theme: null })
+  assert.deepEqual(decode('#kit'), { design: null, view: null, theme: null })
+  assert.deepEqual(decode(''), { design: null, view: null, theme: null })
+  for (const mode of THEMES) {
+    const withTheme = encode(variation, 'ledger', mode)
+    assert.deepEqual(decode(withTheme), { design: normalize(variation), view: 'ledger', theme: mode })
+    const defaultStudio = encode(DEFAULTS, 'studio', mode)
+    assert.equal(defaultStudio, `#kit?v=2&theme=${mode}`, `newly shared default Studio + ${mode} stays distinct from bare #kit`)
+    assert.deepEqual(decode(defaultStudio), { design: null, view: null, theme: mode })
+    const defaultAdvisory = encode(DEFAULTS, 'advisory', mode)
+    assert.equal(defaultAdvisory, `#kit?v=2&view=advisory&theme=${mode}`)
+    assert.deepEqual(decode(defaultAdvisory), { design: null, view: 'advisory', theme: mode })
+  }
+  assert.equal(encode(DEFAULTS, '__proto__', 'sepia'), '#kit')
   const leaked = encode({ ...variation, q: 'secret search', email: 'me@example.com' })
   assert.doesNotMatch(leaked, /secret|example\.com|q=|email/)
   for (const key of new URLSearchParams(leaked.slice(5)).keys()) assert.ok(key === 'v' || key in SCHEMA, key)
+  const leakedWithTheme = encode({ ...variation, q: 'secret search', email: 'me@example.com' }, 'advisory', 'dark')
+  assert.doesNotMatch(leakedWithTheme, /secret|example\.com|q=|email/)
+  for (const key of new URLSearchParams(leakedWithTheme.slice(5)).keys()) assert.ok(key === 'v' || key === 'view' || key === 'theme' || key in SCHEMA, key)
 })
 
 test('a first-preview link still opens its design, translated setting by setting', () => {
@@ -198,4 +213,109 @@ test('corrupt, hostile or blocked storage falls back to defaults', () => {
   assert.deepEqual(load(blocked), session())
   assert.doesNotThrow(() => save(blocked, session()))
   assert.deepEqual(load(undefined), session())
+})
+
+function mockBrowser({ dark = false, savedTheme = null, savedKit = null } = {}) {
+  const store = memory({
+    ...(savedTheme !== null ? { [THEME_KEY]: savedTheme } : {}),
+    ...(savedKit !== null ? { [STORE_KEY]: savedKit } : {}),
+  })
+  const media = new EventTarget()
+  media.matches = dark
+  const meta = { content: 'light dark' }
+  const root = { dataset: {} }
+  const env = Object.assign(new EventTarget(), {
+    localStorage: store,
+    document: {
+      documentElement: root,
+      querySelector: (s) => (s === 'meta[name="color-scheme"]' ? meta : null),
+    },
+    matchMedia: () => media,
+  })
+  const setOS = (nextDark) => {
+    media.matches = nextDark
+    media.dispatchEvent(new Event('change'))
+  }
+  return { env, store, root, meta, setOS }
+}
+
+test('shared themes travel (including default Studio/view + System), follow live OS, and leave saved usual theme alone', () => {
+  const savedKit = JSON.stringify({ v: 2, view: 'settings', start: DEFAULTS, edits: normalize({ radius: 6 }) })
+  // Newly shared default Studio + System and view + System never pick up unrelated saved edits or saved explicit theme.
+  const studioSystem = encode(DEFAULTS, 'studio', 'system')
+  assert.equal(studioSystem, '#kit?v=2&theme=system')
+  const { env, store, root, meta, setOS } = mockBrowser({ dark: false, savedTheme: 'dark', savedKit })
+
+  const openedDefault = open(studioSystem, store)
+  assert.equal(openedDefault.view, 'studio')
+  assert.deepEqual(openedDefault.edits, DEFAULTS)
+  assert.equal(openedDefault.theme, 'system')
+
+  const linkTheme = createTheme(linkThemeEnv(openedDefault.theme, env))
+  assert.equal(linkTheme.preference, 'system')
+  assert.equal(linkTheme.resolved, 'light', 'System follows receiving device OS, not saved dark')
+  assert.equal(root.dataset.mbTheme, undefined)
+  assert.equal(meta.content, 'light dark')
+  setOS(true)
+  assert.equal(linkTheme.resolved, 'dark', 'System reacts live to OS change')
+  setOS(false)
+  assert.equal(linkTheme.resolved, 'light')
+  assert.equal(store.getItem(THEME_KEY), 'dark', 'saved usual theme is untouched')
+
+  // View + System with no edits also starts clean from defaults without unrelated saved edits.
+  const advisorySystem = encode(DEFAULTS, 'advisory', 'system')
+  const openedViewSystem = open(advisorySystem, store)
+  assert.equal(openedViewSystem.view, 'advisory')
+  assert.deepEqual(openedViewSystem.edits, DEFAULTS)
+  assert.equal(openedViewSystem.theme, 'system')
+
+  // Explicit Light or Dark travels, ignores OS flips, and leaves saved usual theme untouched even if toggled in-link.
+  linkTheme.destroy()
+  const darkLink = encode(normalize({ accentD: '#66FFCC' }), 'advisory', 'dark')
+  const openedDark = open(darkLink, store)
+  const { env: lightEnv, store: lightStore, root: lightRoot, setOS: setLightOS } = mockBrowser({ dark: false, savedTheme: 'light', savedKit })
+  const darkLinkTheme = createTheme(linkThemeEnv(openedDark.theme, lightEnv))
+  assert.equal(darkLinkTheme.preference, 'dark')
+  assert.equal(darkLinkTheme.resolved, 'dark')
+  assert.equal(lightRoot.dataset.mbTheme, 'dark')
+  setLightOS(true)
+  setLightOS(false)
+  assert.equal(darkLinkTheme.resolved, 'dark')
+  // Round trip back after changing view on phone.
+  const changedView = reduce(openedDark, { type: 'view', view: 'ledger' })
+  const returnLink = encode(changedView.edits, changedView.view, darkLinkTheme.preference)
+  assert.match(returnLink, /^#kit\?v=2&view=ledger&theme=dark&accentD=66FFCC$/)
+  // Changing theme inside a shared link mutates only the link-scoped preference, never manaburn.theme.
+  darkLinkTheme.set('light')
+  assert.equal(darkLinkTheme.preference, 'light')
+  assert.equal(lightStore.getItem(THEME_KEY), 'light')
+  // Cross-tab storage events on manaburn.theme do not disturb an open shared link.
+  lightEnv.dispatchEvent(Object.assign(new Event('storage'), { key: THEME_KEY, newValue: 'dark', storageArea: lightStore }))
+  assert.equal(darkLinkTheme.preference, 'light')
+  assert.equal(lightRoot.dataset.mbTheme, 'light')
+  darkLinkTheme.destroy()
+
+  // Bare #kit resume restores saved usual theme and saved personal design.
+  const resumed = open('#kit', lightStore)
+  assert.equal(resumed.theme, null)
+  assert.equal(resumed.view, 'settings')
+  assert.deepEqual(resumed.edits, normalize({ radius: 6 }))
+  const usualTheme = createTheme(lightEnv)
+  assert.equal(usualTheme.preference, 'light')
+  assert.equal(lightRoot.dataset.mbTheme, 'light')
+  usualTheme.destroy()
+
+  // Old first-preview link opens in System without modifying saved usual theme.
+  const oldOpened = open(OLD_LINK, store)
+  assert.equal(oldOpened.theme, 'system')
+  assert.equal(oldOpened.view, 'studio')
+  assert.equal(store.getItem(THEME_KEY), 'dark')
+
+  // Hostile/private-only hash stays bare resume; non-kit anchors are ignored.
+  assert.equal(open('#kit?v=2&theme=sepia&view=__proto__&canvasL=zzzzzz&q=secret', store).theme, null)
+  assert.equal(isKitHash('#kit'), true)
+  assert.equal(isKitHash('#kit?v=2&theme=dark'), true)
+  assert.equal(isKitHash(''), true)
+  assert.equal(isKitHash('#stage'), false)
+  assert.equal(isKitHash('#studio-h'), false)
 })

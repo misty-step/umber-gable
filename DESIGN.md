@@ -1,5 +1,5 @@
 ---
-version: "2.1"
+version: "2.2"
 arms: 1
 name: "Manaburn"
 description: "Warm archival paper and deep slate planes, editorial Instrument Serif + IBM Plex typography, vermilion editorial accent, ink-pill actions, and tactile interactive halftone field — with full System/Light/Dark theme support everywhere."
@@ -58,9 +58,13 @@ Derived directly from the live `mistystep.io` implementation (`app/umber-gable.c
 
 ## Playground
 
-The live example is the focus. Put the current controls next to the result, with a clear way to compare, share and reset. On small screens keep the change visible under the user's fingers. Show the design at working size. Use plain action labels, inline feedback and a single drawn theme control. Skip the introduction, ornamental arrows and modal inspectors.
+Studio at https://mistystep.io/ is the visual reference and opening composition. Match its floating mark, segmented navigation and primary action, the scale and line breaks of “Tools and games we run *every day.*”, the field fading around the type, and the asymmetry of the four-product index alongside the Advisory invitation. Preserve the real content, movement, whitespace and responsive reflow. The headline sits directly on the canvas. Compare at equal viewport sizes with the tuning controls hidden.
 
-Give Spellbook the rhythm of a well-set field guide. Let the search itself carry the composition, with generous space for the question and tighter type for matched skills. Overmind reads like an operator's inbox, with aligned times and crisp rows. Type, ink, paper and touch tie the two together. The field can be playful around the edges while preserving a quiet reading area. A button should feel good to press even with motion off.
+Studio's native pairing is warm paper with drifting ink and vermilion halftones. Advisory at https://mistystep.io/advisory pairs slate with contours and circuitry around the engagement ladder. Make both complete looks easy to recall. A dark Studio keeps the organic forms. A light Advisory keeps the contours. System remains the default. Changing the app or page must never silently discard a design experiment.
+
+The page being tuned gets the space. Keep controls quiet, organized by what changes, and independent of the specimen's styling. Let me focus on just the page and bring the controls back without losing my place. On phones keep the effect visible while tuning. Prefer direct manipulation, meaningful units, a way back to individual defaults and a short path to the controls for the element I am looking at. Use plain actions, inline feedback, a single drawn theme control and no modal inspectors.
+
+Spellbook reads like a well-set field guide. Overmind uses compact rows and aligned figures. Carry the same material, typography and tactile feedback into actual components and their states. Avoid wrapping every view in the same card.
 
 ## Original extraction reference
 

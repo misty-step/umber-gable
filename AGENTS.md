@@ -7,5 +7,5 @@ Read `intent/*.md` for what this design system and its playground must deliver. 
 - **Strict CSP safe:** No `innerHTML`, no inline scripts/styles/handlers, zero third-party font or CDN requests. Live styling goes through constructed stylesheets or the Web Animations API, never style attributes.
 - **Universal theme invariant:** Defaults to OS `prefers-color-scheme`, reacts live to OS changes until overridden, supports full crafted Light and Dark themes with zero flash on load (FOUC = 0), and honors `prefers-reduced-motion`.
 - **Canonical source:** Extract faithfully from live `misty-step/misty-step` (`DESIGN.md`, `app/umber-gable.css`, `components/umber-gable/{field,springs,chrome}.*`, `app/fonts/`, canonical `M2 · C1` mark bytes). Never invent lookalike marks or substitute system fonts.
-- **Real-browser check:** run `npm run check:browser` after touching motion, pointer, inbox or color; unit tests cannot see paint.
+- **Real-browser check:** run `npm run check:browser` after touching the kit, the field or the theme; unit tests cannot see paint.
 - **Visual review gate:** Merge to `main` only after `npm test` passes and a cross-family blind verifier has used the deployed preview in a real browser (1440px + 390px, Light + Dark, 0px overflow).

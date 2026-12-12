@@ -136,7 +136,7 @@ body { margin: 0; overflow: hidden; }
   gap: 8px;
   min-block-size: 36px;
   margin: 0;
-  padding: 0 20px;
+  padding: 4px 20px 8px;
   color: var(--mb-muted);
   font: 400 .75rem/1.35 var(--mb-mono);
 }

@@ -11,6 +11,7 @@ colors:
     muted: "#5E5A4F"
     line: "#1B1A1626"
     accent: "#D23F1E"
+    accent-text: "#BB381B"
     cta-bg: "#1B1A16"
     cta-fg: "#F3EFE5"
   dark:
@@ -20,6 +21,7 @@ colors:
     muted: "#9AA2AB"
     line: "#ECE8DE1F"
     accent: "#E85B3A"
+    accent-text: "#E85B3A"
     accent-secondary: "#7EA2FF"
     cta-bg: "#ECE8DE"
     cta-fg: "#0E1115"
@@ -66,13 +68,25 @@ The page being tuned gets the space. Keep controls quiet, organized by what chan
 
 Spellbook reads like a well-set field guide. Overmind uses compact rows and aligned figures. Carry the same material, typography and tactile feedback into actual components and their states. Avoid wrapping every view in the same card.
 
+## Shipped playground
+
+- **Layout.** A 64 px surface bar (mark pill left, theme icon right) over two panes: the example stage (scrolls on its own, field visible around the card) and a 368 px controls rail on the surface plane with a hairline. Below 760 px the rail docks under the stage at `min(46svh, 430px)`, so the example and the controls under the thumb stay in view together.
+- **Rail.** A sticky row of three equal actions — `Compare` (secondary; `Show edits` and ink-filled while pressed), `Copy link` (ink pill), `Reset` (secondary) — then one mono status line, then the controls: Color (five 44 px swatches: Vermilion, Ultramarine, Moss, Ochre, Plum, each at least 3:1 on paper and slate for marks, rules, focus and display type, with a text role at least 4.5:1 for small text), Type scale (85–130 %), Density (Compact, Regular, Airy), Button shape (Pill, Soft, Square), Press (Soft, Firm, Deep), Spring (Calm: slow, critically damped; Lively: the source segment spring; Bouncy: a visible overshoot — driving the example switcher and the lens), Background (Halftone, Dots, Hatch, Off), Pointer (Still, Lens, Ripple), Intensity (0–100 %), and a collapsed `Export values` with the CSS block plus `Copy CSS` / `Copy JSON`. Legends are uppercase mono 12 px muted. Choices are native radios drawn as a segmented track whose checked option takes the ink fill. The rail is never scaled by the design it tunes.
+- **Comparing** shows the starting point (the defaults, or the design a shared link opened) on the stage and field, with an ink `Starting point` tag beside the example switcher and every control disabled; edits return unchanged.
+- **Accent text.** Small text in the accent (status labels, the empty-state quote) uses `--mb-accent-text` (`#BB381B` on paper; the dark accent on slate), which keeps 4.5:1 at every type scale. `--mb-accent` stays the approved vermilion for marks, rules, focus rings and display type.
+- **Field accent.** Vermilion keeps the source field colors (vermilion dots on paper, slate-blue on the contour field); another accent recolors the field's dots in both themes.
+- **Spellbook card.** The page `h1` is the label `What do you need to do?`, set as the display line (italic accent on “to do?”), then a pill search field with a drawn search icon and an ink `Search` pill, then `Try` chips. The card opens on the question alone; a search (an empty one browses all fourteen skills) brings a hairline list on one subgrid: mono skill name, muted summary, right-aligned mono shelf, chevron; a row expands to its detail and a `Copy /name` pill. Matches are underlined in the accent. The empty state is a display-face sentence quoting the query with `Clear search`.
+- **Overmind card.** `Inbox` title and a `Needs me` / `All` segmented filter with mono counts, then dense hairline rows: mono time, drawn status icon and label (accent for Needs review and Failed), title over mono repository, and one action pill (`Approve`, `Retry`, `Archive`; disabled while Running). Clearing the filter leaves `Nothing needs you.` with `Show all runs`.
+- **Theme.** One 44 px icon button cycles System (half disc), Light (sun), Dark (moon); its label names the current state and the next.
+- **404.** `This page burned off.` in the display face with the mark and an `Open the kit` pill.
+
 ## Original extraction reference
 
-These notes describe the Umber Gable source, including historical names and interactions. The Manaburn playground supersedes the specimen UI.
+These notes describe the Umber Gable source, including historical names and interactions. The Manaburn playground replaced the specimen UI, its doors, index cards and inspector drawer.
 
-Source: `misty-step/misty-step` master at `33441f854a337cd1cee92a46fd64c1cc7798a1f9`. The source design contract above is preserved. The standalone package exposes its roles in `src/tokens.json` and `src/umber-gable.css`.
+Source: `misty-step/misty-step` master at `33441f854a337cd1cee92a46fd64c1cc7798a1f9`. The source design contract above is preserved. The standalone package exposes its roles in `src/tokens.json` and `src/manaburn.css` (`--mb-*`).
 
 - **Theme and doors are independent.** The source implementation ties Studio to paper and Advisory to slate (using slate-blue accents). The package lets either door use either palette: vermilion remains the editorial accent in both themes; slate-blue remains available as dark's secondary accent and colors the original contour/circuit field. The independent System/Light/Dark controller and appearance picker implement the contract in this document; they were not present in the source Umber Gable chrome.
-- **Chrome and surfaces.** The source mark/door/CTA layout, display proportions, editorial index, three-card Advisory grid, mono footer and right/bottom sheet translate into scoped CSS primitives. A 16 px card, 20 px sheet, 1 px rules and 44 px controls resolve the source's varying sizes against the package intent. The specimen drawer is local UI only; it does not copy the site's inquiry form, backend, links or analytics.
-- **Type and mark provenance.** All seven WOFF2s and both OFL notices come directly from `app/fonts/`, and the CSS faces come from `app/globals.css`. The specimen preloads both mark variants, the display faces and IBM Plex Sans 500, then remeasures the field's calm region once the faces settle rather than hiding the entire page behind the source React font gate. There is no standalone SVG in the source tree: `src/mark.svg` is the exact SVG string fixture in `lib/design-tokens.test.ts`; the dark variant is the unmodified output of the same upstream `lib/mark.ts` serializer with its dark fills. Both omit the separate favicon serializer's embedded stylesheet. Geometry, fills and bytes are not redrawn or normalized.
+- **Chrome and surfaces.** The source mark/door/CTA layout, display proportions, editorial index, three-card Advisory grid, mono footer and right/bottom sheet translate into scoped CSS primitives. A 16 px card, 20 px sheet, 1 px rules and 44 px controls resolve the source's varying sizes against the package intent. No inquiry form, backend, links or analytics from the site are copied.
+- **Type and mark provenance.** All seven WOFF2s and both OFL notices come directly from `app/fonts/`, and the CSS faces come from `app/globals.css`. The playground preloads both mark variants, the display faces and IBM Plex Sans 500, then remeasures the field's calm region once the faces settle rather than hiding the entire page behind the source React font gate. There is no standalone SVG in the source tree: `src/mark.svg` is the exact SVG string fixture in `lib/design-tokens.test.ts`; the dark variant is the unmodified output of the same upstream `lib/mark.ts` serializer with its dark fills. Both omit the separate favicon serializer's embedded stylesheet. Geometry, fills and bytes are not redrawn or normalized.
 - **Motion and CSP.** The original Bayer shader, pointer lens, ripples and 240 Hz spring integrator are vanilla ESM. Canvas dimensions are set via canvas properties and its external stylesheet; segment motion uses the Web Animations API instead of inline styles. UI transitions use 120–280 ms; the field retains the source's longer optional seam. Reduced motion snaps controls and renders one static halftone frame per state or size change.

@@ -1,17 +1,15 @@
 {
-  "name": "@misty-step/umber-gable",
-  "version": "0.1.0",
-  "description": "Misty Step’s Umber Gable design system: CSS, type, halftone, and tactile motion.",
+  "name": "@misty-step/manaburn",
+  "version": "0.2.0",
+  "description": "Manaburn, Misty Step’s design system: CSS, type, halftone, and tactile motion.",
   "type": "module",
   "license": "MIT",
   "files": [
     "src",
-    "showcase",
-    "DESIGN.md",
-    "scripts/serve.mjs"
+    "DESIGN.md"
   ],
   "exports": {
-    "./umber-gable.css": "./src/umber-gable.css",
+    "./manaburn.css": "./src/manaburn.css",
     "./primitives.css": "./src/primitives.css",
     "./tokens.json": "./src/tokens.json",
     "./field.mjs": "./src/field.mjs",
@@ -24,6 +22,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "preview": "node scripts/serve.mjs"
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs",
+    "check:browser": "node scripts/browser-check.mjs"
   }
 }

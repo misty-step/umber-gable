@@ -494,6 +494,51 @@ if (want('fit')) {
     const ok = cards.stageOverflow <= 0 && cards.cards.every((c) => c.overflowX <= 0 && c.durFits && c.priceFits && c.nameFits && !c.overlap)
     check(`fit 390px ${dark ? 'Dark' : 'Light'} Advisory large mono cards: price and duration stay inside every card`, ok, JSON.stringify(cards))
   }
+  // Inner text ranges and interactive geometry across all 9 views at offered mono/tracking extremes (controls open and hidden, fresh and same-tab).
+  const innerRangeScan = `(() => {
+    const stage = document.getElementById('stage')
+    const sr = stage.getBoundingClientRect()
+    const badText = []
+    const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT)
+    for (let node; (node = walker.nextNode());) {
+      const text = node.textContent.trim()
+      if (!text) continue
+      const el = node.parentElement
+      if (!el || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('.mb-sr, [aria-hidden="true"], .om-table-wrap, pre')) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const r of range.getClientRects()) {
+        if (r.width <= 0.1 || r.height <= 0.1) continue
+        if (r.left < sr.left - 0.75 || r.right > sr.right + 0.75) { badText.push(text.slice(0, 28) + ' [' + r.left.toFixed(1) + ',' + r.right.toFixed(1) + ']'); break }
+      }
+    }
+    const badEl = []
+    for (const el of document.querySelectorAll('#stage a, #stage button, #stage .ms-hdr, #stage .app-top, #stage .app-nav, #stage .ms-cta-row, #stage .ms-note, #stage .kit-result-head, #stage .inbox-row')) {
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('.mb-sr, [aria-hidden="true"], .om-table-wrap')) continue
+      const r = el.getBoundingClientRect()
+      if (r.width > 0.5 && (r.left < sr.left - 0.75 || r.right > sr.right + 0.75)) badEl.push((el.textContent || el.className).trim().slice(0, 28) + ' right=' + r.right.toFixed(1))
+    }
+    return { docOx: document.documentElement.scrollWidth - innerWidth, stageOx: stage.scrollWidth - stage.clientWidth, badText, badEl }
+  })()`
+  const monoHash = '#kit?v=2&view=inbox&theme=light&accentL=4A6A26&accentD=9CBF6A&bodyFace=mono&bodySize=160&bodyTracking=40&metaSize=160'
+  for (const mode of ['fresh', 'sametab']) {
+    const m = await tab(`fit-390-inner-${mode}`, { w: 390, h: 844, dark: false })
+    if (mode === 'fresh') await m.open(monoHash)
+    else { await m.open('#kit'); await m.ev(`location.hash = ${JSON.stringify(monoHash)}`); await sleep(300) }
+    for (const hide of [true, false]) {
+      await m.ev(`(() => { const open = document.getElementById('kit').dataset.panel === 'open'; if (open === ${hide}) document.getElementById('toggle').click() })()`)
+      await sleep(250)
+      const issues = []
+      for (const view of VIEWS) {
+        await m.go(view)
+        await sleep(120)
+        if (view === 'advisory') await m.ev(`document.querySelector('.ms-rung[data-rung="Leverage Retainer"]').click()`)
+        const r = await m.ev(innerRangeScan)
+        if (r.docOx > 0 || r.stageOx > 0 || r.badText.length || r.badEl.length) issues.push(`${view}: ${JSON.stringify(r)}`)
+      }
+      check(`fit 390px ${mode} ${hide ? 'controls-hidden' : 'controls-open'} mono 160% + tracking across all 9 views: 0 inner clipping/overflow`, issues.length === 0, issues.slice(0, 4).join(' | '))
+    }
+  }
 }
 
 // ---- contrast: every accent preset, both themes --------------------------------------
